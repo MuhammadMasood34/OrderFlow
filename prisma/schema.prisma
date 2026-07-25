@@ -19,6 +19,38 @@ model Admin {
   updatedAt    DateTime @updatedAt
 }
 
+type ProductImage {
+  url    String
+  fileId String // ImageKit's file id — required to delete the file later
+}
+
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+model Product {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  slug        String        @unique
+  description String
+  price       Float
+  stock       Int
+  images      ProductImage[]
+  categoryId  String?       @db.ObjectId
+  category    Category?     @relation(fields: [categoryId], references: [id])
+  status      ProductStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Category {
+  id       String    @id @default(auto()) @map("_id") @db.ObjectId
+  name     String    @unique
+  products Product[]
+}
+
 enum Role {
   ADMIN
 }
