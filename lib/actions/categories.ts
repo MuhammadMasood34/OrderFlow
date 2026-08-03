@@ -1,0 +1,104 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { prisma } from "@/lib/prisma";
+import { getCurrentAdmin } from "@/lib/session";
+import { categorySchema, type CategoryInput } from "@/lib/validations/products";
+
+export interface CategoryActionState {
+  error?: string;
+  fieldErrors?: Record<string, string>;
+}
+
+export async function getCategories() {
+  const categories = await prisma.category.findMany({
+    orderBy: { name: "asc" },
+    include: { _count: { select: { products: true } } },
+  });
+
+  return categories.map((category) => ({
+    id: category.id,
+    name: category.name,
+    slug: category.slug,
+    description: category.description,
+    productCount: category._count.products,
+  }));
+}
+
+export async function createCategory(
+  _prevState: CategoryActionState,
+  input: { name: string; slug: string; description?: string },
+): Promise<CategoryActionState> {
+  const admin = await getCurrentAdmin();
+  if (!admin) return { error: "Unauthorized" };
+
+  const parsed = categorySchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues)
+      fieldErrors[issue.path[0] as string] = issue.message;
+    return { fieldErrors };
+  }
+
+  const conflict = await prisma.category.findFirst({
+    where: { OR: [{ name: parsed.data.name }, { slug: parsed.data.slug }] },
+  });
+  if (conflict)
+    return { error: "A category with this name or slug already exists." };
+
+  await prisma.category.create({ data: parsed.data });
+  revalidatePath("/dashboard/categories");
+  return {};
+}
+
+export async function updateCategory(
+  categoryId: string,
+  _prevState: CategoryActionState,
+  input: CategoryInput,
+): Promise<CategoryActionState> {
+  const admin = await getCurrentAdmin();
+  if (!admin) return { error: "Unauthorized" };
+
+  const parsed = categorySchema.safeParse(input);
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues)
+      fieldErrors[issue.path[0] as string] = issue.message;
+    return { fieldErrors };
+  }
+
+  const conflict = await prisma.category.findFirst({
+    where: {
+      id: { not: categoryId },
+      OR: [{ name: parsed.data.name }, { slug: parsed.data.slug }],
+    },
+  });
+  if (conflict)
+    return { error: "A category with this name or slug already exists." };
+
+  await prisma.category.update({
+    where: { id: categoryId },
+    data: parsed.data,
+  });
+  revalidatePath("/dashboard/categories");
+  revalidatePath("/dashboard/products");
+  return {};
+}
+
+export async function deleteCategory(
+  categoryId: string,
+): Promise<{ error?: string }> {
+  const admin = await getCurrentAdmin();
+  if (!admin) return { error: "Unauthorized" };
+
+  await prisma.product.updateMany({
+    where: { categoryId },
+    data: { categoryId: null },
+  });
+
+  await prisma.category.delete({ where: { id: categoryId } });
+
+  revalidatePath("/dashboard/categories");
+  revalidatePath("/dashboard/products");
+  return {};
+}

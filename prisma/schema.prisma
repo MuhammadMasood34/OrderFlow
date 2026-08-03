@@ -1,0 +1,61 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Admin {
+  id           String   @id @default(auto()) @map("_id") @db.ObjectId
+  email        String   @unique
+  name         String
+  passwordHash String?                  // null for accounts created via Google that never set a password
+  googleId     String?  @unique          // null for accounts created via email/password that never linked Google
+  image        String?                   // Google profile picture URL, if signed in via Google
+  role         Role     @default(ADMIN)  // reserved for future multi-role support
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+type ProductImage {
+  url       String
+  fileId    String
+  isPrimary Boolean @default(false)
+}
+
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+  ARCHIVED
+}
+
+model Product {
+  id          String        @id @default(auto()) @map("_id") @db.ObjectId
+  name        String
+  slug        String        @unique
+  description String
+  price       Float
+  stock       Int
+  images      ProductImage[]
+  categoryId  String?       @db.ObjectId
+  category    Category?     @relation(fields: [categoryId], references: [id])
+  status      ProductStatus @default(ACTIVE)
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Category {
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+enum Role {Store fixed values
+  ADMIN //till rfc-002 only role : "ADMIN" is allowed
+}
