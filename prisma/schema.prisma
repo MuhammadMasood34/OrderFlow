@@ -20,8 +20,9 @@ model Admin {
 }
 
 type ProductImage {
-  url    String
-  fileId String // ImageKit's file id — required to delete the file later
+  url       String
+  fileId    String
+  isPrimary Boolean @default(false)
 }
 
 enum ProductStatus {
@@ -46,11 +47,15 @@ model Product {
 }
 
 model Category {
-  id       String    @id @default(auto()) @map("_id") @db.ObjectId
-  name     String    @unique
-  products Product[]
+  id          String    @id @default(auto()) @map("_id") @db.ObjectId
+  name        String    @unique
+  slug        String    @unique
+  description String?
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
 }
 
-enum Role {
-  ADMIN
+enum Role {Store fixed values
+  ADMIN //till rfc-002 only role : "ADMIN" is allowed
 }

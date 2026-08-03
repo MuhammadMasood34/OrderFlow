@@ -1,25 +1,27 @@
-import Link from "next/link"
-import { Pencil } from "lucide-react"
-import { ProductStatusBadge } from "./ProductStatusBadge"
-import { DeleteProductDialog } from "./DeleteProductDialog"
+import Link from "next/link";
+import { Pencil } from "lucide-react";
+import { ProductStatusBadge } from "./ProductStatusBadge";
+import { DeleteProductDialog } from "./DeleteProductDialog";
+import { getPrimaryImage } from "@/lib/utils/product-image";
 
 interface ProductRow {
-  id: string
-  name: string
-  images: { url: string }[]
-  category: { name: string } | null
-  price: number
-  stock: number
-  status: string
+  id: string;
+  name: string;
+  images: { url: string; isPrimary?: boolean }[];
+  category: { name: string } | null;
+  price: number;
+  stock: number;
+  status: string;
 }
 
 export function ProductsTable({ products }: { products: ProductRow[] }) {
   if (products.length === 0) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-        No products yet. Click &ldquo;Add product&rdquo; to create your first one.
+        No products yet. Click &ldquo;Add product&rdquo; to create your first
+        one.
       </div>
-    )
+    );
   }
 
   return (
@@ -41,14 +43,20 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
             <tr key={product.id}>
               <td className="flex items-center gap-3 px-4 py-3">
                 <img
-                  src={product.images[0]?.url}
+                  src={getPrimaryImage(product.images)}
                   alt=""
                   className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
                 />
-                <span className="font-medium text-slate-800">{product.name}</span>
+                <span className="font-medium text-slate-800">
+                  {product.name}
+                </span>
               </td>
-              <td className="px-4 py-3 text-slate-600">{product.category?.name ?? "—"}</td>
-              <td className="px-4 py-3 text-slate-600">${product.price.toFixed(2)}</td>
+              <td className="px-4 py-3 text-slate-600">
+                {product.category?.name ?? "—"}
+              </td>
+              <td className="px-4 py-3 text-slate-600">
+                ${product.price.toFixed(2)}
+              </td>
               <td className="px-4 py-3 text-slate-600">{product.stock}</td>
               <td className="px-4 py-3">
                 <ProductStatusBadge status={product.status} />
@@ -62,7 +70,10 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
                   >
                     <Pencil className="h-4 w-4" />
                   </Link>
-                  <DeleteProductDialog productId={product.id} productName={product.name} />
+                  <DeleteProductDialog
+                    productId={product.id}
+                    productName={product.name}
+                  />
                 </div>
               </td>
             </tr>
@@ -75,14 +86,17 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
         {products.map((product) => (
           <div key={product.id} className="flex items-center gap-3 p-4">
             <img
-              src={product.images[0]?.url}
+              src={getPrimaryImage(product.images)}
               alt=""
               className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-slate-800">{product.name}</p>
+              <p className="truncate font-medium text-slate-800">
+                {product.name}
+              </p>
               <p className="text-xs text-slate-500">
-                {product.category?.name ?? "—"} · ${product.price.toFixed(2)} · {product.stock} in stock
+                {product.category?.name ?? "—"} · ${product.price.toFixed(2)} ·{" "}
+                {product.stock} in stock
               </p>
               <div className="mt-1">
                 <ProductStatusBadge status={product.status} />
@@ -96,11 +110,14 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
               >
                 <Pencil className="h-4 w-4" />
               </Link>
-              <DeleteProductDialog productId={product.id} productName={product.name} />
+              <DeleteProductDialog
+                productId={product.id}
+                productName={product.name}
+              />
             </div>
           </div>
         ))}
       </div>
     </div>
-  )
+  );
 }

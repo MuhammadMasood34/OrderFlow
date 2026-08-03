@@ -1,18 +1,24 @@
-"use client"
+"use client";
 
-import { useState, useTransition } from "react"
-import { Trash2, X } from "lucide-react"
-import { deleteProduct } from "@/lib/actions/products"
+import { useState, useTransition } from "react";
+import { Trash2, X } from "lucide-react";
+import { deleteProduct } from "@/lib/actions/products";
 
-export function DeleteProductDialog({ productId, productName }: { productId: string; productName: string }) {
-  const [open, setOpen] = useState(false)
-  const [pending, startTransition] = useTransition()
+export function DeleteProductDialog({
+  productId,
+  productName,
+}: {
+  productId: string;
+  productName: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
 
   function handleConfirm() {
     startTransition(async () => {
-      await deleteProduct(productId)
-      setOpen(false)
-    })
+      await deleteProduct(productId);
+      setOpen(false);
+    });
   }
 
   return (
@@ -28,7 +34,10 @@ export function DeleteProductDialog({ productId, productName }: { productId: str
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setOpen(false)}
+          />
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-lg">
             <button
               type="button"
@@ -39,9 +48,12 @@ export function DeleteProductDialog({ productId, productName }: { productId: str
               <X className="h-4 w-4" />
             </button>
 
-            <h3 className="text-base font-semibold text-slate-900">Delete product</h3>
+            <h3 className="text-base font-semibold text-slate-900">
+              Delete product
+            </h3>
             <p className="mt-2 text-sm text-slate-500">
-              Are you sure you want to delete <span className="font-medium text-slate-700">{productName}</span>?
+              Are you sure you want to delete{" "}
+              <span className="font-medium text-slate-700">{productName}</span>?
               This cannot be undone.
             </p>
 
@@ -66,5 +78,5 @@ export function DeleteProductDialog({ productId, productName }: { productId: str
         </div>
       )}
     </>
-  )
+  );
 }

@@ -1,22 +1,24 @@
-import Link from "next/link"
-import { Plus } from "lucide-react"
-import { getProducts } from "@/lib/actions/products"
-import { ProductsTable } from "@/components/products/ProductsTable"
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { getProducts } from "@/lib/actions/products";
+import { ProductsTable } from "@/components/products/ProductsTable";
 
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string }>;
 }) {
-  const { q } = await searchParams
-  const products = await getProducts(q)
+  const { q } = await searchParams;
+  const products = await getProducts(q);
 
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Products</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage your product catalog.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Manage your product catalog.
+          </p>
         </div>
         <Link
           href="/dashboard/products/new"
@@ -31,5 +33,5 @@ export default async function ProductsPage({
         <ProductsTable products={products} />
       </div>
     </div>
-  )
+  );
 }

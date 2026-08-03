@@ -32,49 +32,49 @@ Product CRUD is the core of the admin dashboard — every other planned feature 
 
 ### New Pages
 
-| Screen File | Route | Purpose |
-|---|---|---|
-| `app/dashboard/products/page.tsx` | `/dashboard/products` | Product list — table of all products, search, add/edit/delete entry points |
-| `app/dashboard/products/new/page.tsx` | `/dashboard/products/new` | Add product form |
-| `app/dashboard/products/[id]/edit/page.tsx` | `/dashboard/products/[id]/edit` | Edit product form, pre-filled |
+| Screen File                                 | Route                           | Purpose                                                                    |
+| ------------------------------------------- | ------------------------------- | -------------------------------------------------------------------------- |
+| `app/dashboard/products/page.tsx`           | `/dashboard/products`           | Product list — table of all products, search, add/edit/delete entry points |
+| `app/dashboard/products/new/page.tsx`       | `/dashboard/products/new`       | Add product form                                                           |
+| `app/dashboard/products/[id]/edit/page.tsx` | `/dashboard/products/[id]/edit` | Edit product form, pre-filled                                              |
 
 ### Modified Pages
 
-| File | Change |
-|---|---|
+| File                                    | Change                                                                                                    |
+| --------------------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `app/dashboard/page.tsx` (from RFC-001) | No content change — now renders **inside** the new `app/dashboard/layout.tsx` shell instead of standalone |
 
 ### New Route Handlers
 
-| File | Route | Purpose |
-|---|---|---|
+| File                           | Route              | Purpose                                                                                        |
+| ------------------------------ | ------------------ | ---------------------------------------------------------------------------------------------- |
 | `app/api/upload-auth/route.ts` | `/api/upload-auth` | Returns short-lived ImageKit auth params so the browser can upload images directly to ImageKit |
 
 ### New Server Actions
 
-| File | Purpose |
-|---|---|
-| `lib/actions/products.ts` | `createProduct()`, `updateProduct()`, `deleteProduct()`, `getProducts()`, `getProductById()` |
+| File                        | Purpose                                                                                                                             |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `lib/actions/products.ts`   | `createProduct()`, `updateProduct()`, `deleteProduct()`, `getProducts()`, `getProductById()`                                        |
 | `lib/actions/categories.ts` | `createCategory()`, `getCategories()` — minimal, just enough for the product form's category picker (full Category CRUD is RFC-003) |
 
 ### New Lib / Config Files
 
-| File | Purpose |
-|---|---|
-| `lib/imagekit.ts` | Server-side ImageKit instance + auth-params helper |
+| File                   | Purpose                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------ |
+| `lib/imagekit.ts`      | Server-side ImageKit instance + auth-params helper                                         |
 | `lib/constants/nav.ts` | Sidebar nav items (icon, label, href) — shared, extended by every future dashboard feature |
 
 ### New Prisma Models
 
-| Model | Purpose |
-|---|---|
-| `Product` | name, slug, description, price, stock, images, category, status |
+| Model      | Purpose                                                                                                     |
+| ---------- | ----------------------------------------------------------------------------------------------------------- |
+| `Product`  | name, slug, description, price, stock, images, category, status                                             |
 | `Category` | Minimal — `name` only. Full management is RFC-003; this RFC just needs something for products to belong to. |
 
 ### New Validation Schema
 
-| File | Purpose |
-|---|---|
+| File                          | Purpose                                        |
+| ----------------------------- | ---------------------------------------------- |
 | `lib/validations/products.ts` | `productSchema` — Zod schema for create/update |
 
 ---
@@ -281,7 +281,7 @@ model Category {
 
 > **Why `images` is `ProductImage[]` and not `String[]`:** deleting a product should also clean up its files on ImageKit, and ImageKit's delete API needs the `fileId`, not just the URL. Storing both as an embedded object (MongoDB handles this natively via Prisma's `type`) means `deleteProduct()` doesn't need a second lookup or a separate mapping table.
 
-> **Why `Category` is minimal here:** Products need *something* to belong to, but building full category management (reordering, images, nested categories) is its own RFC. This RFC only adds `createCategory()` and `getCategories()` — just enough for an inline "+ New category" option in the product form.
+> **Why `Category` is minimal here:** Products need _something_ to belong to, but building full category management (reordering, images, nested categories) is its own RFC. This RFC only adds `createCategory()` and `getCategories()` — just enough for an inline "+ New category" option in the product form.
 
 ---
 
@@ -312,12 +312,12 @@ IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/your_imagekit_id"
 ### `lib/validations/products.ts`
 
 ```typescript
-import { z } from "zod"
+import { z } from "zod";
 
 export const productImageSchema = z.object({
   url: z.string().url(),
   fileId: z.string().min(1),
-})
+});
 
 export const productSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").max(120),
@@ -327,15 +327,18 @@ export const productSchema = z.object({
   categoryId: z.string().min(1, "Select a category"),
   images: z.array(productImageSchema).min(1, "Add at least one product image"),
   status: z.enum(["ACTIVE", "DRAFT", "ARCHIVED"]).default("ACTIVE"),
-})
+});
 
-export type ProductInput = z.infer<typeof productSchema>
+export type ProductInput = z.infer<typeof productSchema>;
 
 export const categorySchema = z.object({
-  name: z.string().min(2, "Category name must be at least 2 characters").max(60),
-})
+  name: z
+    .string()
+    .min(2, "Category name must be at least 2 characters")
+    .max(60),
+});
 
-export type CategoryInput = z.infer<typeof categorySchema>
+export type CategoryInput = z.infer<typeof categorySchema>;
 ```
 
 ---
@@ -345,17 +348,17 @@ export type CategoryInput = z.infer<typeof categorySchema>
 ### `lib/imagekit.ts`
 
 ```typescript
-import ImageKit from "imagekit"
+import ImageKit from "imagekit";
 
 export const imagekit = new ImageKit({
   publicKey: process.env.IMAGEKIT_PUBLIC_KEY!,
   privateKey: process.env.IMAGEKIT_PRIVATE_KEY!,
   urlEndpoint: process.env.IMAGEKIT_URL_ENDPOINT!,
-})
+});
 
 export function getUploadAuthParams() {
   // Short-lived signature — safe to expose, expires in a few minutes
-  return imagekit.getAuthenticationParameters()
+  return imagekit.getAuthenticationParameters();
 }
 ```
 
@@ -364,71 +367,75 @@ export function getUploadAuthParams() {
 A Route Handler (not a Server Action) because the ImageKit browser SDK expects to `fetch()` this from an `authenticator` callback.
 
 ```typescript
-import { NextResponse } from "next/server"
-import { auth } from "@/lib/auth"
-import { getUploadAuthParams } from "@/lib/imagekit"
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import { getUploadAuthParams } from "@/lib/imagekit";
 
 export async function GET() {
-  const session = await auth()
+  const session = await auth();
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 })
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  const params = getUploadAuthParams()
-  return NextResponse.json(params)
+  const params = getUploadAuthParams();
+  return NextResponse.json(params);
 }
 ```
 
 ### `lib/actions/categories.ts`
 
 ```typescript
-"use server"
+"use server";
 
-import { prisma } from "@/lib/prisma"
-import { categorySchema } from "@/lib/validations/products"
-import { getCurrentAdmin } from "@/lib/session"
+import { prisma } from "@/lib/prisma";
+import { categorySchema } from "@/lib/validations/products";
+import { getCurrentAdmin } from "@/lib/session";
 
 export async function getCategories() {
-  return prisma.category.findMany({ orderBy: { name: "asc" } })
+  return prisma.category.findMany({ orderBy: { name: "asc" } });
 }
 
 export async function createCategory(name: string) {
-  const admin = await getCurrentAdmin()
-  if (!admin) throw new Error("Unauthorized")
+  const admin = await getCurrentAdmin();
+  if (!admin) throw new Error("Unauthorized");
 
-  const parsed = categorySchema.safeParse({ name })
+  const parsed = categorySchema.safeParse({ name });
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid category name" }
+    return {
+      error: parsed.error.issues[0]?.message ?? "Invalid category name",
+    };
   }
 
-  const category = await prisma.category.create({ data: { name: parsed.data.name } })
-  return { category }
+  const category = await prisma.category.create({
+    data: { name: parsed.data.name },
+  });
+  return { category };
 }
 ```
 
 ### `lib/actions/products.ts`
 
 ```typescript
-"use server"
+"use server";
 
-import { revalidatePath } from "next/cache"
-import { redirect } from "next/navigation"
-import { prisma } from "@/lib/prisma"
-import { imagekit } from "@/lib/imagekit"
-import { getCurrentAdmin } from "@/lib/session"
-import { productSchema, type ProductInput } from "@/lib/validations/products"
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { prisma } from "@/lib/prisma";
+import { imagekit } from "@/lib/imagekit";
+import { getCurrentAdmin } from "@/lib/session";
+import { productSchema, type ProductInput } from "@/lib/validations/products";
 
 function slugify(name: string) {
   return name
     .toLowerCase()
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "")
+    .replace(/(^-|-$)/g, "");
 }
 
 export interface ProductActionState {
-  error?: string
-  fieldErrors?: Record<string, string>
+  error?: string;
+  fieldErrors?: Record<string, string>;
 }
 
 export async function getProducts(searchTerm?: string) {
@@ -438,37 +445,43 @@ export async function getProducts(searchTerm?: string) {
       : undefined,
     include: { category: true },
     orderBy: { createdAt: "desc" },
-  })
+  });
 }
 
 export async function getProductById(id: string) {
-  return prisma.product.findUnique({ where: { id }, include: { category: true } })
+  return prisma.product.findUnique({
+    where: { id },
+    include: { category: true },
+  });
 }
 
 export async function createProduct(
   _prevState: ProductActionState,
   input: ProductInput,
 ): Promise<ProductActionState> {
-  const admin = await getCurrentAdmin()
-  if (!admin) return { error: "Unauthorized" }
+  const admin = await getCurrentAdmin();
+  if (!admin) return { error: "Unauthorized" };
 
-  const parsed = productSchema.safeParse(input)
+  const parsed = productSchema.safeParse(input);
   if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {}
-    for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as string] = issue.message
-    return { fieldErrors }
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues)
+      fieldErrors[issue.path[0] as string] = issue.message;
+    return { fieldErrors };
   }
 
-  const baseSlug = slugify(parsed.data.name)
-  const existing = await prisma.product.findFirst({ where: { slug: baseSlug } })
-  const slug = existing ? `${baseSlug}-${Date.now()}` : baseSlug
+  const baseSlug = slugify(parsed.data.name);
+  const existing = await prisma.product.findFirst({
+    where: { slug: baseSlug },
+  });
+  const slug = existing ? `${baseSlug}-${Date.now()}` : baseSlug;
 
   await prisma.product.create({
     data: { ...parsed.data, slug },
-  })
+  });
 
-  revalidatePath("/dashboard/products")
-  redirect("/dashboard/products")
+  revalidatePath("/dashboard/products");
+  redirect("/dashboard/products");
 }
 
 export async function updateProduct(
@@ -476,41 +489,44 @@ export async function updateProduct(
   _prevState: ProductActionState,
   input: ProductInput,
 ): Promise<ProductActionState> {
-  const admin = await getCurrentAdmin()
-  if (!admin) return { error: "Unauthorized" }
+  const admin = await getCurrentAdmin();
+  if (!admin) return { error: "Unauthorized" };
 
-  const parsed = productSchema.safeParse(input)
+  const parsed = productSchema.safeParse(input);
   if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {}
-    for (const issue of parsed.error.issues) fieldErrors[issue.path[0] as string] = issue.message
-    return { fieldErrors }
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues)
+      fieldErrors[issue.path[0] as string] = issue.message;
+    return { fieldErrors };
   }
 
   await prisma.product.update({
     where: { id: productId },
     data: parsed.data,
-  })
+  });
 
-  revalidatePath("/dashboard/products")
-  redirect("/dashboard/products")
+  revalidatePath("/dashboard/products");
+  redirect("/dashboard/products");
 }
 
-export async function deleteProduct(productId: string): Promise<{ error?: string }> {
-  const admin = await getCurrentAdmin()
-  if (!admin) return { error: "Unauthorized" }
+export async function deleteProduct(
+  productId: string,
+): Promise<{ error?: string }> {
+  const admin = await getCurrentAdmin();
+  if (!admin) return { error: "Unauthorized" };
 
-  const product = await prisma.product.findUnique({ where: { id: productId } })
-  if (!product) return { error: "Product not found" }
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product) return { error: "Product not found" };
 
   // Best-effort cleanup — a failed ImageKit delete should never block removing the product record
   await Promise.allSettled(
     product.images.map((image) => imagekit.deleteFile(image.fileId)),
-  )
+  );
 
-  await prisma.product.delete({ where: { id: productId } })
+  await prisma.product.delete({ where: { id: productId } });
 
-  revalidatePath("/dashboard/products")
-  return {}
+  revalidatePath("/dashboard/products");
+  return {};
 }
 ```
 
@@ -523,12 +539,18 @@ export async function deleteProduct(productId: string): Promise<{ error?: string
 ### `lib/constants/nav.ts`
 
 ```typescript
-import { LayoutGrid, Package, Tag, ShoppingCart, type LucideIcon } from "lucide-react"
+import {
+  LayoutGrid,
+  Package,
+  Tag,
+  ShoppingCart,
+  type LucideIcon,
+} from "lucide-react";
 
 export interface NavItem {
-  label: string
-  href: string
-  icon: LucideIcon
+  label: string;
+  href: string;
+  icon: LucideIcon;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -536,21 +558,21 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Products", href: "/dashboard/products", icon: Package },
   { label: "Categories", href: "/dashboard/categories", icon: Tag },
   { label: "Orders", href: "/dashboard/orders", icon: ShoppingCart },
-]
+];
 ```
 
 ### `components/layout/Sidebar.tsx`
 
 ```tsx
-"use client"
+"use client";
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Box } from "lucide-react"
-import { NAV_ITEMS } from "@/lib/constants/nav"
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Box } from "lucide-react";
+import { NAV_ITEMS } from "@/lib/constants/nav";
 
 export function Sidebar() {
-  const pathname = usePathname()
+  const pathname = usePathname();
 
   return (
     <aside className="flex h-full w-64 flex-col bg-slate-950 text-white">
@@ -566,7 +588,10 @@ export function Sidebar() {
 
       <nav className="flex-1 space-y-1 px-3">
         {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
-          const isActive = href === "/dashboard" ? pathname === href : pathname.startsWith(href)
+          const isActive =
+            href === "/dashboard"
+              ? pathname === href
+              : pathname.startsWith(href);
 
           return (
             <Link
@@ -581,25 +606,25 @@ export function Sidebar() {
               <Icon className="h-4 w-4" />
               {label}
             </Link>
-          )
+          );
         })}
       </nav>
     </aside>
-  )
+  );
 }
 ```
 
 ### `components/layout/Topbar.tsx`
 
 ```tsx
-"use client"
+"use client";
 
-import { Bell, Menu, Search } from "lucide-react"
+import { Bell, Menu, Search } from "lucide-react";
 
 interface TopbarProps {
-  adminName: string
-  adminImage: string | null
-  onMenuClick: () => void
+  adminName: string;
+  adminImage: string | null;
+  onMenuClick: () => void;
 }
 
 export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
@@ -608,7 +633,7 @@ export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
     .map((part) => part[0])
     .slice(0, 2)
     .join("")
-    .toUpperCase()
+    .toUpperCase();
 
   return (
     <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-6">
@@ -641,17 +666,23 @@ export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
 
         <div className="flex items-center gap-2">
           {adminImage ? (
-            <img src={adminImage} alt={adminName} className="h-8 w-8 rounded-full" />
+            <img
+              src={adminImage}
+              alt={adminName}
+              className="h-8 w-8 rounded-full"
+            />
           ) : (
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
               {initials}
             </span>
           )}
-          <span className="hidden text-sm font-medium text-slate-700 sm:inline">{adminName}</span>
+          <span className="hidden text-sm font-medium text-slate-700 sm:inline">
+            {adminName}
+          </span>
         </div>
       </div>
     </header>
-  )
+  );
 }
 ```
 
@@ -660,21 +691,25 @@ export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
 The sidebar needs open/close state on mobile, so this thin client wrapper sits between the server `layout.tsx` and the two presentational components above.
 
 ```tsx
-"use client"
+"use client";
 
-import { useState } from "react"
-import { X } from "lucide-react"
-import { Sidebar } from "./Sidebar"
-import { Topbar } from "./Topbar"
+import { useState } from "react";
+import { X } from "lucide-react";
+import { Sidebar } from "./Sidebar";
+import { Topbar } from "./Topbar";
 
 interface DashboardShellProps {
-  adminName: string
-  adminImage: string | null
-  children: React.ReactNode
+  adminName: string;
+  adminImage: string | null;
+  children: React.ReactNode;
 }
 
-export function DashboardShell({ adminName, adminImage, children }: DashboardShellProps) {
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
+export function DashboardShell({
+  adminName,
+  adminImage,
+  children,
+}: DashboardShellProps) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
 
   return (
     <div className="flex min-h-screen bg-slate-50">
@@ -686,7 +721,10 @@ export function DashboardShell({ adminName, adminImage, children }: DashboardShe
       {/* Mobile sidebar — slide-in drawer */}
       {mobileNavOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileNavOpen(false)} />
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setMobileNavOpen(false)}
+          />
           <div className="relative flex h-full w-64">
             <Sidebar />
             <button
@@ -702,30 +740,38 @@ export function DashboardShell({ adminName, adminImage, children }: DashboardShe
       )}
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar adminName={adminName} adminImage={adminImage} onMenuClick={() => setMobileNavOpen(true)} />
+        <Topbar
+          adminName={adminName}
+          adminImage={adminImage}
+          onMenuClick={() => setMobileNavOpen(true)}
+        />
         <main className="flex-1 overflow-x-hidden p-4 lg:p-8">{children}</main>
       </div>
     </div>
-  )
+  );
 }
 ```
 
 ### `app/dashboard/layout.tsx`
 
 ```tsx
-import { redirect } from "next/navigation"
-import { getCurrentAdmin } from "@/lib/session"
-import { DashboardShell } from "@/components/layout/DashboardShell"
+import { redirect } from "next/navigation";
+import { getCurrentAdmin } from "@/lib/session";
+import { DashboardShell } from "@/components/layout/DashboardShell";
 
-export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const admin = await getCurrentAdmin()
-  if (!admin) redirect("/login") // belt-and-suspenders — middleware already covers this
+export default async function DashboardLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const admin = await getCurrentAdmin();
+  if (!admin) redirect("/login"); // belt-and-suspenders — middleware already covers this
 
   return (
     <DashboardShell adminName={admin.name} adminImage={admin.image}>
       {children}
     </DashboardShell>
-  )
+  );
 }
 ```
 
@@ -742,52 +788,54 @@ const STATUS_STYLES: Record<string, string> = {
   ACTIVE: "bg-green-100 text-green-700",
   DRAFT: "bg-slate-100 text-slate-600",
   ARCHIVED: "bg-red-100 text-red-700",
-}
+};
 
 export function ProductStatusBadge({ status }: { status: string }) {
   return (
-    <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[status]}`}>
+    <span
+      className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${STATUS_STYLES[status]}`}
+    >
       {status.charAt(0) + status.slice(1).toLowerCase()}
     </span>
-  )
+  );
 }
 ```
 
 ### `components/products/ImageUploader.tsx`
 
 ```tsx
-"use client"
+"use client";
 
-import { useRef, useState } from "react"
-import { upload } from "@imagekit/next"
-import { X, Upload, Loader2 } from "lucide-react"
+import { useRef, useState } from "react";
+import { upload } from "@imagekit/next";
+import { X, Upload, Loader2 } from "lucide-react";
 
 export interface UploadedImage {
-  url: string
-  fileId: string
+  url: string;
+  fileId: string;
 }
 
 interface ImageUploaderProps {
-  images: UploadedImage[]
-  onChange: (images: UploadedImage[]) => void
+  images: UploadedImage[];
+  onChange: (images: UploadedImage[]) => void;
 }
 
 export function ImageUploader({ images, onChange }: ImageUploaderProps) {
-  const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const inputRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   async function handleFiles(files: FileList | null) {
-    if (!files || files.length === 0) return
-    setUploading(true)
-    setError(null)
+    if (!files || files.length === 0) return;
+    setUploading(true);
+    setError(null);
 
     try {
-      const authRes = await fetch("/api/upload-auth")
-      if (!authRes.ok) throw new Error("Could not authorize upload")
-      const auth = await authRes.json()
+      const authRes = await fetch("/api/upload-auth");
+      if (!authRes.ok) throw new Error("Could not authorize upload");
+      const auth = await authRes.json();
 
-      const uploaded: UploadedImage[] = []
+      const uploaded: UploadedImage[] = [];
       for (const file of Array.from(files)) {
         const result = await upload({
           file,
@@ -797,29 +845,36 @@ export function ImageUploader({ images, onChange }: ImageUploaderProps) {
           signature: auth.signature,
           token: auth.token,
           expire: auth.expire,
-        })
-        uploaded.push({ url: result.url!, fileId: result.fileId! })
+        });
+        uploaded.push({ url: result.url!, fileId: result.fileId! });
       }
 
-      onChange([...images, ...uploaded])
+      onChange([...images, ...uploaded]);
     } catch {
-      setError("Upload failed. Please try again.")
+      setError("Upload failed. Please try again.");
     } finally {
-      setUploading(false)
-      if (inputRef.current) inputRef.current.value = ""
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
     }
   }
 
   function removeImage(fileId: string) {
-    onChange(images.filter((image) => image.fileId !== fileId))
+    onChange(images.filter((image) => image.fileId !== fileId));
   }
 
   return (
     <div>
       <div className="flex flex-wrap gap-3">
         {images.map((image) => (
-          <div key={image.fileId} className="group relative h-20 w-20 overflow-hidden rounded-lg border border-slate-200">
-            <img src={image.url} alt="" className="h-full w-full object-cover" />
+          <div
+            key={image.fileId}
+            className="group relative h-20 w-20 overflow-hidden rounded-lg border border-slate-200"
+          >
+            <img
+              src={image.url}
+              alt=""
+              className="h-full w-full object-cover"
+            />
             <button
               type="button"
               onClick={() => removeImage(image.fileId)}
@@ -837,7 +892,11 @@ export function ImageUploader({ images, onChange }: ImageUploaderProps) {
           disabled={uploading}
           className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-slate-300 text-slate-400 hover:border-blue-400 hover:text-blue-500 disabled:cursor-not-allowed"
         >
-          {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Upload className="h-5 w-5" />}
+          {uploading ? (
+            <Loader2 className="h-5 w-5 animate-spin" />
+          ) : (
+            <Upload className="h-5 w-5" />
+          )}
           <span className="text-xs">{uploading ? "Uploading" : "Add"}</span>
         </button>
       </div>
@@ -853,7 +912,7 @@ export function ImageUploader({ images, onChange }: ImageUploaderProps) {
 
       {error && <p className="mt-2 text-xs text-red-600">{error}</p>}
     </div>
-  )
+  );
 }
 ```
 
@@ -862,37 +921,47 @@ export function ImageUploader({ images, onChange }: ImageUploaderProps) {
 Shared by the Add and Edit pages — the only difference is whether `initialValues`/`productId` are passed in.
 
 ```tsx
-"use client"
+"use client";
 
-import { useState, useTransition } from "react"
-import { createProduct, updateProduct, type ProductActionState } from "@/lib/actions/products"
-import { ImageUploader, type UploadedImage } from "./ImageUploader"
+import { useState, useTransition } from "react";
+import {
+  createProduct,
+  updateProduct,
+  type ProductActionState,
+} from "@/lib/actions/products";
+import { ImageUploader, type UploadedImage } from "./ImageUploader";
 
 interface CategoryOption {
-  id: string
-  name: string
+  id: string;
+  name: string;
 }
 
 interface ProductFormProps {
-  productId?: string
-  categories: CategoryOption[]
+  productId?: string;
+  categories: CategoryOption[];
   initialValues?: {
-    name: string
-    description: string
-    price: number
-    stock: number
-    categoryId: string
-    images: UploadedImage[]
-    status: "ACTIVE" | "DRAFT" | "ARCHIVED"
-  }
+    name: string;
+    description: string;
+    price: number;
+    stock: number;
+    categoryId: string;
+    images: UploadedImage[];
+    status: "ACTIVE" | "DRAFT" | "ARCHIVED";
+  };
 }
 
-const emptyState: ProductActionState = {}
+const emptyState: ProductActionState = {};
 
-export function ProductForm({ productId, categories, initialValues }: ProductFormProps) {
-  const [images, setImages] = useState<UploadedImage[]>(initialValues?.images ?? [])
-  const [state, setState] = useState<ProductActionState>(emptyState)
-  const [pending, startTransition] = useTransition()
+export function ProductForm({
+  productId,
+  categories,
+  initialValues,
+}: ProductFormProps) {
+  const [images, setImages] = useState<UploadedImage[]>(
+    initialValues?.images ?? [],
+  );
+  const [state, setState] = useState<ProductActionState>(emptyState);
+  const [pending, startTransition] = useTransition();
 
   function handleSubmit(formData: FormData) {
     const input = {
@@ -903,24 +972,30 @@ export function ProductForm({ productId, categories, initialValues }: ProductFor
       categoryId: formData.get("categoryId") as string,
       status: formData.get("status") as "ACTIVE" | "DRAFT" | "ARCHIVED",
       images,
-    }
+    };
 
     startTransition(async () => {
       const result = productId
         ? await updateProduct(productId, emptyState, input as never)
-        : await createProduct(emptyState, input as never)
-      if (result) setState(result)
-    })
+        : await createProduct(emptyState, input as never);
+      if (result) setState(result);
+    });
   }
 
   return (
     <form action={handleSubmit} className="max-w-2xl space-y-6">
       <div>
-        <label className="text-sm font-medium text-slate-700">Product images</label>
+        <label className="text-sm font-medium text-slate-700">
+          Product images
+        </label>
         <div className="mt-2">
           <ImageUploader images={images} onChange={setImages} />
         </div>
-        {state.fieldErrors?.images && <p className="mt-1 text-xs text-red-600">{state.fieldErrors.images}</p>}
+        {state.fieldErrors?.images && (
+          <p className="mt-1 text-xs text-red-600">
+            {state.fieldErrors.images}
+          </p>
+        )}
       </div>
 
       <div>
@@ -934,11 +1009,16 @@ export function ProductForm({ productId, categories, initialValues }: ProductFor
           required
           className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
-        {state.fieldErrors?.name && <p className="mt-1 text-xs text-red-600">{state.fieldErrors.name}</p>}
+        {state.fieldErrors?.name && (
+          <p className="mt-1 text-xs text-red-600">{state.fieldErrors.name}</p>
+        )}
       </div>
 
       <div>
-        <label htmlFor="description" className="text-sm font-medium text-slate-700">
+        <label
+          htmlFor="description"
+          className="text-sm font-medium text-slate-700"
+        >
           Description
         </label>
         <textarea
@@ -950,7 +1030,9 @@ export function ProductForm({ productId, categories, initialValues }: ProductFor
           className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
         />
         {state.fieldErrors?.description && (
-          <p className="mt-1 text-xs text-red-600">{state.fieldErrors.description}</p>
+          <p className="mt-1 text-xs text-red-600">
+            {state.fieldErrors.description}
+          </p>
         )}
       </div>
 
@@ -969,7 +1051,11 @@ export function ProductForm({ productId, categories, initialValues }: ProductFor
             required
             className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-          {state.fieldErrors?.price && <p className="mt-1 text-xs text-red-600">{state.fieldErrors.price}</p>}
+          {state.fieldErrors?.price && (
+            <p className="mt-1 text-xs text-red-600">
+              {state.fieldErrors.price}
+            </p>
+          )}
         </div>
 
         <div>
@@ -985,13 +1071,20 @@ export function ProductForm({ productId, categories, initialValues }: ProductFor
             required
             className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           />
-          {state.fieldErrors?.stock && <p className="mt-1 text-xs text-red-600">{state.fieldErrors.stock}</p>}
+          {state.fieldErrors?.stock && (
+            <p className="mt-1 text-xs text-red-600">
+              {state.fieldErrors.stock}
+            </p>
+          )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="categoryId" className="text-sm font-medium text-slate-700">
+          <label
+            htmlFor="categoryId"
+            className="text-sm font-medium text-slate-700"
+          >
             Category
           </label>
           <select
@@ -1009,12 +1102,17 @@ export function ProductForm({ productId, categories, initialValues }: ProductFor
             ))}
           </select>
           {state.fieldErrors?.categoryId && (
-            <p className="mt-1 text-xs text-red-600">{state.fieldErrors.categoryId}</p>
+            <p className="mt-1 text-xs text-red-600">
+              {state.fieldErrors.categoryId}
+            </p>
           )}
         </div>
 
         <div>
-          <label htmlFor="status" className="text-sm font-medium text-slate-700">
+          <label
+            htmlFor="status"
+            className="text-sm font-medium text-slate-700"
+          >
             Status
           </label>
           <select
@@ -1040,28 +1138,34 @@ export function ProductForm({ productId, categories, initialValues }: ProductFor
         {pending ? "Saving…" : productId ? "Save changes" : "Save product"}
       </button>
     </form>
-  )
+  );
 }
 ```
 
 ### `components/products/DeleteProductDialog.tsx`
 
 ```tsx
-"use client"
+"use client";
 
-import { useState, useTransition } from "react"
-import { Trash2, X } from "lucide-react"
-import { deleteProduct } from "@/lib/actions/products"
+import { useState, useTransition } from "react";
+import { Trash2, X } from "lucide-react";
+import { deleteProduct } from "@/lib/actions/products";
 
-export function DeleteProductDialog({ productId, productName }: { productId: string; productName: string }) {
-  const [open, setOpen] = useState(false)
-  const [pending, startTransition] = useTransition()
+export function DeleteProductDialog({
+  productId,
+  productName,
+}: {
+  productId: string;
+  productName: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [pending, startTransition] = useTransition();
 
   function handleConfirm() {
     startTransition(async () => {
-      await deleteProduct(productId)
-      setOpen(false)
-    })
+      await deleteProduct(productId);
+      setOpen(false);
+    });
   }
 
   return (
@@ -1077,7 +1181,10 @@ export function DeleteProductDialog({ productId, productName }: { productId: str
 
       {open && (
         <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
+          <div
+            className="absolute inset-0 bg-black/40"
+            onClick={() => setOpen(false)}
+          />
           <div className="relative w-full max-w-sm rounded-2xl bg-white p-6 shadow-lg">
             <button
               type="button"
@@ -1088,9 +1195,12 @@ export function DeleteProductDialog({ productId, productName }: { productId: str
               <X className="h-4 w-4" />
             </button>
 
-            <h3 className="text-base font-semibold text-slate-900">Delete product</h3>
+            <h3 className="text-base font-semibold text-slate-900">
+              Delete product
+            </h3>
             <p className="mt-2 text-sm text-slate-500">
-              Are you sure you want to delete <span className="font-medium text-slate-700">{productName}</span>?
+              Are you sure you want to delete{" "}
+              <span className="font-medium text-slate-700">{productName}</span>?
               This can't be undone.
             </p>
 
@@ -1115,7 +1225,7 @@ export function DeleteProductDialog({ productId, productName }: { productId: str
         </div>
       )}
     </>
-  )
+  );
 }
 ```
 
@@ -1124,19 +1234,19 @@ export function DeleteProductDialog({ productId, productName }: { productId: str
 Renders as a real table on larger screens and a stacked card list on small ones — the same data, two layouts, so nothing scrolls off-screen on a phone.
 
 ```tsx
-import Link from "next/link"
-import { Pencil } from "lucide-react"
-import { ProductStatusBadge } from "./ProductStatusBadge"
-import { DeleteProductDialog } from "./DeleteProductDialog"
+import Link from "next/link";
+import { Pencil } from "lucide-react";
+import { ProductStatusBadge } from "./ProductStatusBadge";
+import { DeleteProductDialog } from "./DeleteProductDialog";
 
 interface ProductRow {
-  id: string
-  name: string
-  images: { url: string }[]
-  category: { name: string } | null
-  price: number
-  stock: number
-  status: string
+  id: string;
+  name: string;
+  images: { url: string }[];
+  category: { name: string } | null;
+  price: number;
+  stock: number;
+  status: string;
 }
 
 export function ProductsTable({ products }: { products: ProductRow[] }) {
@@ -1145,7 +1255,7 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
       <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
         No products yet. Click "Add product" to create your first one.
       </div>
-    )
+    );
   }
 
   return (
@@ -1171,10 +1281,16 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
                   alt=""
                   className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
                 />
-                <span className="font-medium text-slate-800">{product.name}</span>
+                <span className="font-medium text-slate-800">
+                  {product.name}
+                </span>
               </td>
-              <td className="px-4 py-3 text-slate-600">{product.category?.name ?? "—"}</td>
-              <td className="px-4 py-3 text-slate-600">${product.price.toFixed(2)}</td>
+              <td className="px-4 py-3 text-slate-600">
+                {product.category?.name ?? "—"}
+              </td>
+              <td className="px-4 py-3 text-slate-600">
+                ${product.price.toFixed(2)}
+              </td>
               <td className="px-4 py-3 text-slate-600">{product.stock}</td>
               <td className="px-4 py-3">
                 <ProductStatusBadge status={product.status} />
@@ -1188,7 +1304,10 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
                   >
                     <Pencil className="h-4 w-4" />
                   </Link>
-                  <DeleteProductDialog productId={product.id} productName={product.name} />
+                  <DeleteProductDialog
+                    productId={product.id}
+                    productName={product.name}
+                  />
                 </div>
               </td>
             </tr>
@@ -1206,9 +1325,12 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
               className="h-12 w-12 shrink-0 rounded-lg border border-slate-200 object-cover"
             />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-medium text-slate-800">{product.name}</p>
+              <p className="truncate font-medium text-slate-800">
+                {product.name}
+              </p>
               <p className="text-xs text-slate-500">
-                {product.category?.name ?? "—"} · ${product.price.toFixed(2)} · {product.stock} in stock
+                {product.category?.name ?? "—"} · ${product.price.toFixed(2)} ·{" "}
+                {product.stock} in stock
               </p>
               <div className="mt-1">
                 <ProductStatusBadge status={product.status} />
@@ -1222,38 +1344,43 @@ export function ProductsTable({ products }: { products: ProductRow[] }) {
               >
                 <Pencil className="h-4 w-4" />
               </Link>
-              <DeleteProductDialog productId={product.id} productName={product.name} />
+              <DeleteProductDialog
+                productId={product.id}
+                productName={product.name}
+              />
             </div>
           </div>
         ))}
       </div>
     </div>
-  )
+  );
 }
 ```
 
 ### `app/dashboard/products/page.tsx`
 
 ```tsx
-import Link from "next/link"
-import { Plus } from "lucide-react"
-import { getProducts } from "@/lib/actions/products"
-import { ProductsTable } from "@/components/products/ProductsTable"
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { getProducts } from "@/lib/actions/products";
+import { ProductsTable } from "@/components/products/ProductsTable";
 
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>
+  searchParams: Promise<{ q?: string }>;
 }) {
-  const { q } = await searchParams
-  const products = await getProducts(q)
+  const { q } = await searchParams;
+  const products = await getProducts(q);
 
   return (
     <div>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Products</h1>
-          <p className="mt-1 text-sm text-slate-500">Manage your product catalog.</p>
+          <p className="mt-1 text-sm text-slate-500">
+            Manage your product catalog.
+          </p>
         </div>
         <Link
           href="/dashboard/products/new"
@@ -1268,50 +1395,61 @@ export default async function ProductsPage({
         <ProductsTable products={products} />
       </div>
     </div>
-  )
+  );
 }
 ```
 
 ### `app/dashboard/products/new/page.tsx`
 
 ```tsx
-import { getCategories } from "@/lib/actions/categories"
-import { ProductForm } from "@/components/products/ProductForm"
+import { getCategories } from "@/lib/actions/categories";
+import { ProductForm } from "@/components/products/ProductForm";
 
 export default async function NewProductPage() {
-  const categories = await getCategories()
+  const categories = await getCategories();
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">Add product</h1>
-      <p className="mt-1 text-sm text-slate-500">Fill in the details below to add a new product.</p>
+      <p className="mt-1 text-sm text-slate-500">
+        Fill in the details below to add a new product.
+      </p>
 
       <div className="mt-6">
         <ProductForm categories={categories} />
       </div>
     </div>
-  )
+  );
 }
 ```
 
 ### `app/dashboard/products/[id]/edit/page.tsx`
 
 ```tsx
-import { notFound } from "next/navigation"
-import { getProductById } from "@/lib/actions/products"
-import { getCategories } from "@/lib/actions/categories"
-import { ProductForm } from "@/components/products/ProductForm"
+import { notFound } from "next/navigation";
+import { getProductById } from "@/lib/actions/products";
+import { getCategories } from "@/lib/actions/categories";
+import { ProductForm } from "@/components/products/ProductForm";
 
-export default async function EditProductPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const [product, categories] = await Promise.all([getProductById(id), getCategories()])
+export default async function EditProductPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
+  const [product, categories] = await Promise.all([
+    getProductById(id),
+    getCategories(),
+  ]);
 
-  if (!product) notFound()
+  if (!product) notFound();
 
   return (
     <div>
       <h1 className="text-2xl font-bold text-slate-900">Edit product</h1>
-      <p className="mt-1 text-sm text-slate-500">Update the details for {product.name}.</p>
+      <p className="mt-1 text-sm text-slate-500">
+        Update the details for {product.name}.
+      </p>
 
       <div className="mt-6">
         <ProductForm
@@ -1329,7 +1467,7 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
         />
       </div>
     </div>
-  )
+  );
 }
 ```
 
@@ -1337,15 +1475,15 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
 ## 11. Error Handling Reference
 
-| Error | Where It's Caught | Handling |
-|---|---|---|
-| Product field validation fails (short name, bad price, no images, etc.) | `productSchema.safeParse` in `createProduct`/`updateProduct` | Field-level error shown under the relevant input via `ProductForm`'s local state |
-| Image upload fails | `ImageUploader`'s `try/catch` | Inline "Upload failed. Please try again." message; other successfully uploaded images are kept |
-| `/api/upload-auth` called without a session | Route Handler | `401 Unauthorized` — the uploader's fetch will fail and show the generic upload error |
-| Duplicate product slug | `createProduct` | Slug is disambiguated automatically with a timestamp suffix — never surfaced as an error to the admin |
-| Deleting a product whose ImageKit files are already gone | `deleteProduct`'s `Promise.allSettled` | Individual file-delete failures are swallowed — the product record is still deleted; no partial-failure state is shown to the admin |
-| Editing/deleting a product that no longer exists | `getProductById` returns `null` → `notFound()` | Next.js renders the `not-found` boundary |
-| Category dropdown empty (no categories yet) | `ProductForm` | `<select>` shows only the "Select a category" placeholder — creating the first category is expected to happen via RFC-003, or ad hoc via `createCategory()` if wired into the form later |
+| Error                                                                   | Where It's Caught                                            | Handling                                                                                                                                                                                 |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Product field validation fails (short name, bad price, no images, etc.) | `productSchema.safeParse` in `createProduct`/`updateProduct` | Field-level error shown under the relevant input via `ProductForm`'s local state                                                                                                         |
+| Image upload fails                                                      | `ImageUploader`'s `try/catch`                                | Inline "Upload failed. Please try again." message; other successfully uploaded images are kept                                                                                           |
+| `/api/upload-auth` called without a session                             | Route Handler                                                | `401 Unauthorized` — the uploader's fetch will fail and show the generic upload error                                                                                                    |
+| Duplicate product slug                                                  | `createProduct`                                              | Slug is disambiguated automatically with a timestamp suffix — never surfaced as an error to the admin                                                                                    |
+| Deleting a product whose ImageKit files are already gone                | `deleteProduct`'s `Promise.allSettled`                       | Individual file-delete failures are swallowed — the product record is still deleted; no partial-failure state is shown to the admin                                                      |
+| Editing/deleting a product that no longer exists                        | `getProductById` returns `null` → `notFound()`               | Next.js renders the `not-found` boundary                                                                                                                                                 |
+| Category dropdown empty (no categories yet)                             | `ProductForm`                                                | `<select>` shows only the "Select a category" placeholder — creating the first category is expected to happen via RFC-003, or ad hoc via `createCategory()` if wired into the form later |
 
 ---
 
@@ -1371,20 +1509,20 @@ export default async function EditProductPage({ params }: { params: Promise<{ id
 
 Reuses every token from RFC-001 (`bg-blue-600` primary, `text-slate-900`/`text-slate-500` text, `rounded-lg` radius, `border-slate-300` inputs with `focus:ring-blue-500`) and adds:
 
-| Token | Value |
-|---|---|
-| Sidebar background | `bg-slate-950` (same as the auth branding panel) |
-| Sidebar active link | `bg-blue-600 text-white` |
-| Sidebar inactive link | `text-slate-300`, hover `hover:bg-white/5 hover:text-white` |
-| Page background (inside shell) | `bg-slate-50` |
-| Card / table background | `bg-white`, `border-slate-200`, `rounded-2xl` |
-| Status badge — Active | `bg-green-100 text-green-700` |
-| Status badge — Draft | `bg-slate-100 text-slate-600` |
-| Status badge — Archived | `bg-red-100 text-red-700` |
-| Destructive action | `bg-red-600` → `hover:bg-red-700` (delete confirm button only) |
-| Image upload tile | `border-dashed border-slate-300`, hover `hover:border-blue-400 hover:text-blue-500` |
-| Responsive table breakpoint | `md` (768px) — table below `md` becomes a stacked card list |
-| Responsive sidebar breakpoint | `lg` (1024px) — same breakpoint as the auth split-screen from RFC-001, kept consistent across the app |
+| Token                          | Value                                                                                                 |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| Sidebar background             | `bg-slate-950` (same as the auth branding panel)                                                      |
+| Sidebar active link            | `bg-blue-600 text-white`                                                                              |
+| Sidebar inactive link          | `text-slate-300`, hover `hover:bg-white/5 hover:text-white`                                           |
+| Page background (inside shell) | `bg-slate-50`                                                                                         |
+| Card / table background        | `bg-white`, `border-slate-200`, `rounded-2xl`                                                         |
+| Status badge — Active          | `bg-green-100 text-green-700`                                                                         |
+| Status badge — Draft           | `bg-slate-100 text-slate-600`                                                                         |
+| Status badge — Archived        | `bg-red-100 text-red-700`                                                                             |
+| Destructive action             | `bg-red-600` → `hover:bg-red-700` (delete confirm button only)                                        |
+| Image upload tile              | `border-dashed border-slate-300`, hover `hover:border-blue-400 hover:text-blue-500`                   |
+| Responsive table breakpoint    | `md` (768px) — table below `md` becomes a stacked card list                                           |
+| Responsive sidebar breakpoint  | `lg` (1024px) — same breakpoint as the auth split-screen from RFC-001, kept consistent across the app |
 
 **Component reuse:** `Sidebar`, `Topbar`, and `DashboardShell` are shared infrastructure — Categories and Orders (future RFCs) plug into the same shell by adding a route under `app/dashboard/` and a nav item in `lib/constants/nav.ts`, nothing else changes.
 
@@ -1404,15 +1542,18 @@ Reuses every token from RFC-001 (`bg-blue-600` primary, `text-slate-900`/`text-s
 ## 15. Implementation Checklist
 
 ### Database
+
 - [ ] Add `Product`, `Category`, `ProductImage` (composite type), and `ProductStatus` enum to `prisma/schema.prisma`
 - [ ] Run `npx prisma generate` and `npx prisma db push`
 
 ### Config
+
 - [ ] Create an ImageKit account/app, grab public key, private key, URL endpoint
 - [ ] Add `IMAGEKIT_PUBLIC_KEY`, `IMAGEKIT_PRIVATE_KEY`, `IMAGEKIT_URL_ENDPOINT`, `NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY`, `NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT` to `.env`
 - [ ] Install `imagekit` (server SDK) and `@imagekit/next` (browser upload helper), plus `lucide-react` if not already installed from RFC-001
 
 ### Backend
+
 - [ ] Create `lib/imagekit.ts`
 - [ ] Create `app/api/upload-auth/route.ts`
 - [ ] Create `lib/validations/products.ts` — `productSchema`, `categorySchema`
@@ -1420,6 +1561,7 @@ Reuses every token from RFC-001 (`bg-blue-600` primary, `text-slate-900`/`text-s
 - [ ] Create `lib/actions/products.ts` — `getProducts()`, `getProductById()`, `createProduct()`, `updateProduct()`, `deleteProduct()`
 
 ### Frontend — Shared Shell
+
 - [ ] Create `lib/constants/nav.ts`
 - [ ] Create `components/layout/Sidebar.tsx`
 - [ ] Create `components/layout/Topbar.tsx`
@@ -1427,6 +1569,7 @@ Reuses every token from RFC-001 (`bg-blue-600` primary, `text-slate-900`/`text-s
 - [ ] Create `app/dashboard/layout.tsx` — wraps existing `app/dashboard/page.tsx` from RFC-001
 
 ### Frontend — Products
+
 - [ ] Create `components/products/ProductStatusBadge.tsx`
 - [ ] Create `components/products/ImageUploader.tsx`
 - [ ] Create `components/products/ProductForm.tsx`
@@ -1437,6 +1580,7 @@ Reuses every token from RFC-001 (`bg-blue-600` primary, `text-slate-900`/`text-s
 - [ ] Create `app/dashboard/products/[id]/edit/page.tsx`
 
 ### Verification
+
 - [ ] Adding a product with 1+ images creates a `Product` row with matching `images[]` (`url` + `fileId` each)
 - [ ] Editing a product updates its fields and reflects immediately on `/dashboard/products` (via `revalidatePath`)
 - [ ] Deleting a product removes it from the list and best-effort deletes its files from ImageKit

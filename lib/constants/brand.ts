@@ -17,7 +17,8 @@ export const BRAND = {
   year: new Date().getFullYear(),
 };
 
-export interface BrandFeature {//this represent shared types
+export interface BrandFeature {
+  //this represent shared types
   icon: LucideIcon;
   title: string;
   description: string;

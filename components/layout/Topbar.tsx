@@ -1,11 +1,11 @@
-"use client"
+"use client";
 
-import { Bell, Menu, Search } from "lucide-react"
+import { Bell, Menu, Search } from "lucide-react";
 
 interface TopbarProps {
-  adminName: string
-  adminImage: string | null
-  onMenuClick: () => void
+  adminName: string;
+  adminImage: string | null;
+  onMenuClick: () => void;
 }
 
 export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
@@ -14,7 +14,7 @@ export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
     .map((part) => part[0])
     .slice(0, 2)
     .join("")
-    .toUpperCase()
+    .toUpperCase();
 
   return (
     <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-6">
@@ -47,15 +47,21 @@ export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
 
         <div className="flex items-center gap-2">
           {adminImage ? (
-            <img src={adminImage} alt={adminName} className="h-8 w-8 rounded-full" />
+            <img
+              src={adminImage}
+              alt={adminName}
+              className="h-8 w-8 rounded-full"
+            />
           ) : (
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
               {initials}
             </span>
           )}
-          <span className="hidden text-sm font-medium text-slate-700 sm:inline">{adminName}</span>
+          <span className="hidden text-sm font-medium text-slate-700 sm:inline">
+            {adminName}
+          </span>
         </div>
       </div>
     </header>
-  )
+  );
 }

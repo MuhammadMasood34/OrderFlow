@@ -1,12 +1,12 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { Box } from "lucide-react"
-import { NAV_ITEMS } from "@/lib/constants/nav"
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Box } from "lucide-react";
+import { NAV_ITEMS } from "@/lib/constants/nav";
 
 export function Sidebar() {
-  const pathname = usePathname()
+  const pathname = usePathname();
 
   return (
     <aside className="flex h-full w-64 flex-col bg-slate-950 text-white">
@@ -22,7 +22,10 @@ export function Sidebar() {
 
       <nav className="flex-1 space-y-1 px-3">
         {NAV_ITEMS.map(({ label, href, icon: Icon }) => {
-          const isActive = href === "/dashboard" ? pathname === href : pathname.startsWith(href)
+          const isActive =
+            href === "/dashboard"
+              ? pathname === href
+              : pathname.startsWith(href);
 
           return (
             <Link
@@ -37,9 +40,9 @@ export function Sidebar() {
               <Icon className="h-4 w-4" />
               {label}
             </Link>
-          )
+          );
         })}
       </nav>
     </aside>
-  )
+  );
 }
