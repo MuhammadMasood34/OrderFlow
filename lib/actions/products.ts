@@ -20,11 +20,21 @@ export interface ProductActionState {
   fieldErrors?: Record<string, string>;
 }
 
-export async function getProducts(searchTerm?: string) {
+export interface ProductFilters {
+  q?: string
+  categoryId?: string
+  status?: string
+}
+
+export async function getProducts(filters: ProductFilters = {}) {
+  const { q, categoryId, status } = filters
+
   return prisma.product.findMany({
-    where: searchTerm
-      ? { name: { contains: searchTerm, mode: "insensitive" } }
-      : undefined,
+    where: {
+      ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
+      ...(categoryId && categoryId !== "all" ? { categoryId } : {}),
+      ...(status && status !== "all" ? { status: status.toUpperCase() as never } : {}),
+    },
     include: { category: true },
     orderBy: { createdAt: "desc" },
   });

@@ -56,6 +56,55 @@ model Category {
   updatedAt   DateTime  @updatedAt
 }
 
-enum Role {Store fixed values
-  ADMIN //till rfc-002 only role : "ADMIN" is allowed
+enum Role {
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PAID
+  UNPAID
+  REFUNDED
+}
+
+type OrderItem {
+  productId    String? @db.ObjectId
+  productName  String
+  productImage String?
+  unitPrice    Float
+  quantity     Int
+  lineTotal    Float
+}
+
+type ShippingAddress {
+  line1   String
+  city    String
+  state   String
+  zip     String
+  country String @default("US")
+}
+
+model Order {
+  id              String        @id @default(auto()) @map("_id") @db.ObjectId
+  orderNumber     String        @unique
+  customerName    String
+  customerEmail   String
+  shippingAddress ShippingAddress
+  items           OrderItem[]
+  subtotal        Float
+  shippingCost    Float
+  taxRate         Float         @default(0.08)
+  taxAmount       Float
+  total           Float
+  status          OrderStatus   @default(PENDING)
+  paymentStatus   PaymentStatus @default(UNPAID)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
 }

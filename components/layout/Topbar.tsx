@@ -1,6 +1,7 @@
 "use client";
 
-import { Bell, Menu, Search } from "lucide-react";
+import { Bell, Menu } from "lucide-react";
+import { GlobalSearch } from "./GlobalSearch";
 
 interface TopbarProps {
   adminName: string;
@@ -27,13 +28,8 @@ export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
         <Menu className="h-5 w-5" />
       </button>
 
-      <div className="hidden flex-1 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 sm:flex sm:max-w-md">
-        <Search className="h-4 w-4 text-slate-400" />
-        <input
-          type="text"
-          placeholder="Search products, orders, customers..."
-          className="w-full bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
-        />
+      <div className="hidden sm:block sm:flex-1 sm:max-w-md">
+        <GlobalSearch />
       </div>
 
       <div className="ml-auto flex items-center gap-4">

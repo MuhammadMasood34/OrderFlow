@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Box } from "lucide-react";
+import { Box, LogOut } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/constants/nav";
+import { signOutAdmin } from "@/lib/actions/auth";
 
 export function Sidebar() {
   const pathname = usePathname();
@@ -43,6 +44,18 @@ export function Sidebar() {
           );
         })}
       </nav>
+
+      <div className="border-t border-white/10 p-3">
+        <form action={signOutAdmin}>
+          <button
+            type="submit"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-300 transition hover:bg-white/5 hover:text-white"
+          >
+            <LogOut className="h-4 w-4" />
+            Sign out
+          </button>
+        </form>
+      </div>
     </aside>
   );
 }

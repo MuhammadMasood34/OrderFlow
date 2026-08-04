@@ -1,15 +1,20 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { getProducts } from "@/lib/actions/products";
+import { getCategories } from "@/lib/actions/categories";
 import { ProductsTable } from "@/components/products/ProductsTable";
+import { ProductFilters } from "@/components/products/ProductFilters";
 
 export default async function ProductsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; categoryId?: string; status?: string }>;
 }) {
-  const { q } = await searchParams;
-  const products = await getProducts(q);
+  const { q, categoryId, status } = await searchParams;
+  const [products, categories] = await Promise.all([
+    getProducts({ q, categoryId, status }),
+    getCategories(),
+  ]);
 
   return (
     <div>
@@ -30,6 +35,10 @@ export default async function ProductsPage({
       </div>
 
       <div className="mt-6">
+        <ProductFilters categories={categories} />
+      </div>
+
+      <div className="mt-4">
         <ProductsTable products={products} />
       </div>
     </div>
