@@ -29,6 +29,20 @@ export const signInSchema = z.object({
 
 export type SignInInput = z.infer<typeof signInSchema>;
 
+export const requestAdminAccessSchema = z
+  .object({
+    name: z.string().min(2, "Name must be at least 2 characters"),
+    email: z.string().email("Enter a valid email address"),
+    password: passwordRules,
+    confirmPassword: z.string(),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
+
+export type RequestAdminAccessInput = z.infer<typeof requestAdminAccessSchema>;
+
 export const googleProfileSchema = z.object({
   sub: z.string().min(1),
   email: z.string().email(),

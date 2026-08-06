@@ -2,12 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Box, LogOut } from "lucide-react";
+import { Box, LogOut, Shield } from "lucide-react";
 import { NAV_ITEMS } from "@/lib/constants/nav";
 import { signOutAdmin } from "@/lib/actions/auth";
 
-export function Sidebar() {
+interface SidebarProps {
+  adminRole?: string;
+  adminStatus?: string;
+}
+
+export function Sidebar({ adminRole, adminStatus }: SidebarProps) {
   const pathname = usePathname();
+  const isSuperAdmin = adminRole === "SUPER_ADMIN" && adminStatus === "ACTIVE";
 
   return (
     <aside className="flex h-full w-64 flex-col bg-slate-950 text-white">
@@ -43,6 +49,20 @@ export function Sidebar() {
             </Link>
           );
         })}
+
+        {isSuperAdmin && (
+          <Link
+            href="/dashboard/permissions"
+            className={`flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
+              pathname === "/dashboard/permissions"
+                ? "bg-blue-600 text-white"
+                : "text-slate-300 hover:bg-white/5 hover:text-white"
+            }`}
+          >
+            <Shield className="h-4 w-4" />
+            Permissions
+          </Link>
+        )}
       </nav>
 
       <div className="border-t border-white/10 p-3">

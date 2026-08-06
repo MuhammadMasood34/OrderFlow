@@ -4,77 +4,13 @@ import bcrypt from "bcryptjs";
 import { AuthError } from "next-auth";
 import { signIn, signOut } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { signUpSchema, signInSchema } from "@/lib/validations/admin";
+import { signInSchema, requestAdminAccessSchema } from "@/lib/validations/admin";
+import { getCurrentAdmin } from "@/lib/session";
+import { revalidatePath } from "next/cache";
 
 export interface AuthActionState {
   error?: string;
   fieldErrors?: Record<string, string>;
-  /** above equivalent to below
-   * type FielErrors = {
-   *  [fieldName: string] : string;
-   * the above key syntax represents any dynamic keys means
-   * it will be filled accordingly at compile time
-   * }
-   */
-}
-
-export async function signUpWithCredentials(
-  _prevState: AuthActionState,
-  formData: FormData,
-): Promise<AuthActionState> {
-  const parsed = signUpSchema.safeParse({
-    name: formData.get("name"),
-    email: formData.get("email"),
-    password: formData.get("password"),
-    confirmPassword: formData.get("confirmPassword"),
-  });
-
-  if (!parsed.success) {
-    const fieldErrors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
-      fieldErrors[issue.path[0] as string] = issue.message;
-    }
-    /**
-     * the above is giving below output
-     * 
-     * fieldErrors = {
-          email: "Invalid email",      // ← key: "email"
-          password: "Too short",       // ← key: "password"
-          address: "Required"          // ← key: "address"
-        }
-     */
-    return { fieldErrors };
-  }
-
-  const { name, email, password } = parsed.data;
-  const existing = await prisma.admin.findUnique({ where: { email } });
-
-  if (existing?.passwordHash) {
-    return { error: "An account with this email already exists." };
-  }
-
-  const passwordHash = await bcrypt.hash(password, 10);
-
-  if (existing) {
-    await prisma.admin.update({
-      where: { email },
-      data: { passwordHash, name },
-    });
-  } else {
-    await prisma.admin.create({
-      data: { email, name, passwordHash },
-    });
-  }
-
-  try {
-    await signIn("credentials", { email, password, redirectTo: "/dashboard" });
-  } catch (error) {
-    if (error instanceof AuthError)
-      return { error: "Something went wrong. Please try logging in." };
-    throw error;
-  }
-
-  return {};
 }
 
 export async function signInWithCredentialsAction(
@@ -88,9 +24,8 @@ export async function signInWithCredentialsAction(
 
   if (!parsed.success) {
     const fieldErrors: Record<string, string> = {};
-    for (const issue of parsed.error.issues) {
+    for (const issue of parsed.error.issues)
       fieldErrors[issue.path[0] as string] = issue.message;
-    }
     return { fieldErrors };
   }
 
@@ -112,4 +47,99 @@ export async function signInWithGoogle() {
 
 export async function signOutAdmin() {
   await signOut({ redirectTo: "/login" });
+}
+
+// Public: anyone can request admin access
+export async function requestAdminAccess(
+  _prevState: AuthActionState,
+  formData: FormData,
+): Promise<AuthActionState> {
+  const parsed = requestAdminAccessSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) {
+    const fieldErrors: Record<string, string> = {};
+    for (const issue of parsed.error.issues)
+      fieldErrors[issue.path[0] as string] = issue.message;
+    return { fieldErrors };
+  }
+
+  const { name, email, password } = parsed.data;
+
+  const existing = await prisma.admin.findUnique({ where: { email } });
+  if (existing) {
+    return { error: "An account with this email already exists." };
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const createData: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: "ADMIN";
+    status: "PENDING";
+    googleId?: never;
+  } = { name, email, passwordHash, role: "ADMIN", status: "PENDING" };
+  await prisma.admin.create({ data: createData });
+
+  return { error: "Request submitted. Awaiting approval." };
+}
+
+// Super Admin only
+export async function getPendingAdmins() {
+  const me = await getCurrentAdmin();
+  if (!me || me.role !== "SUPER_ADMIN") return [];
+
+  return prisma.admin.findMany({
+    where: { status: "PENDING" },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, email: true, createdAt: true },
+  });
+}
+
+export async function getAllAdmins() {
+  const me = await getCurrentAdmin();
+  if (!me || me.role !== "SUPER_ADMIN") return [];
+
+  return prisma.admin.findMany({
+    orderBy: { createdAt: "desc" },
+    select: { id: true, name: true, email: true, role: true, status: true, createdAt: true },
+  });
+}
+
+export async function approveAdmin(adminId: string) {
+  const me = await getCurrentAdmin();
+  if (!me || me.role !== "SUPER_ADMIN") return { error: "Forbidden" };
+  if (me.id === adminId) return { error: "Cannot modify yourself" };
+
+  await prisma.admin.update({
+    where: { id: adminId },
+    data: { status: "ACTIVE" },
+  });
+  revalidatePath("/dashboard/permissions");
+  return {};
+}
+
+export async function rejectAdmin(adminId: string) {
+  const me = await getCurrentAdmin();
+  if (!me || me.role !== "SUPER_ADMIN") return { error: "Forbidden" };
+  if (me.id === adminId) return { error: "Cannot modify yourself" };
+
+  await prisma.admin.update({
+    where: { id: adminId },
+    data: { status: "REJECTED" },
+  });
+  revalidatePath("/dashboard/permissions");
+  return {};
+}
+
+export async function revokeAdmin(adminId: string) {
+  const me = await getCurrentAdmin();
+  if (!me || me.role !== "SUPER_ADMIN") return { error: "Forbidden" };
+  if (me.id === adminId) return { error: "Cannot modify yourself" };
+
+  await prisma.admin.update({
+    where: { id: adminId },
+    data: { status: "REJECTED" },
+  });
+  revalidatePath("/dashboard/permissions");
+  return {};
 }

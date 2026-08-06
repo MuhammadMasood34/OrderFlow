@@ -1,16 +1,14 @@
 "use client";
 
 import { useActionState } from "react";
-import {
-  signUpWithCredentials,
-  type AuthActionState,
-} from "@/lib/actions/auth";
+import { requestAdminAccess, type AuthActionState } from "@/lib/actions/auth";
+import Link from "next/link";
 
 const initialState: AuthActionState = {};
 
-export function SignUpForm() {
+export function RequestAccessForm() {
   const [state, formAction, pending] = useActionState(
-    signUpWithCredentials,
+    requestAdminAccess,
     initialState,
   );
 
@@ -51,10 +49,7 @@ export function SignUpForm() {
       </div>
 
       <div>
-        <label
-          htmlFor="password"
-          className="text-sm font-medium text-slate-700"
-        >
+        <label htmlFor="password" className="text-sm font-medium text-slate-700">
           Password
         </label>
         <input
@@ -73,10 +68,7 @@ export function SignUpForm() {
       </div>
 
       <div>
-        <label
-          htmlFor="confirmPassword"
-          className="text-sm font-medium text-slate-700"
-        >
+        <label htmlFor="confirmPassword" className="text-sm font-medium text-slate-700">
           Confirm password
         </label>
         <input
@@ -101,9 +93,16 @@ export function SignUpForm() {
         disabled={pending}
         className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {pending ? "Creating account…" : "Create account"}
+        {pending ? "Submitting request…" : "Submit request"}
         {!pending && <span aria-hidden>→</span>}
       </button>
+
+      <p className="text-center text-sm text-slate-500">
+        Already have access?{" "}
+        <Link href="/login" className="font-medium text-blue-600 hover:text-blue-700">
+          Sign in
+        </Link>
+      </p>
     </form>
   );
 }
