@@ -8,6 +8,8 @@ export interface SessionAdmin {
   image?: string | null;
   role: "SUPER_ADMIN" | "ADMIN";
   status: "PENDING" | "ACTIVE" | "REJECTED";
+  orderFlowId: string | null;
+  orderFlowName: string | null;
 }
 
 export async function getCurrentAdmin(): Promise<SessionAdmin | null> {
@@ -23,6 +25,8 @@ export async function getCurrentAdmin(): Promise<SessionAdmin | null> {
       image: true,
       role: true,
       status: true,
+      orderFlowId: true,
+      orderFlow: { select: { name: true } },
     },
   });
 
@@ -35,6 +39,8 @@ export async function getCurrentAdmin(): Promise<SessionAdmin | null> {
     image: admin.image,
     role: admin.role as "SUPER_ADMIN" | "ADMIN",
     status: admin.status as "PENDING" | "ACTIVE" | "REJECTED",
+    orderFlowId: admin.orderFlowId,
+    orderFlowName: admin.orderFlow?.name ?? null,
   };
 }
 
@@ -44,4 +50,8 @@ export function isSuperAdmin(admin: SessionAdmin | null): boolean {
 
 export function isActiveAdmin(admin: SessionAdmin | null): boolean {
   return admin?.status === "ACTIVE";
+}
+
+export function getOrderFlowId(admin: SessionAdmin | null): string | null {
+  return admin?.orderFlowId ?? null;
 }

@@ -9,6 +9,7 @@ declare module "next-auth" {
   interface User {
     role?: string;
     status?: string;
+    orderFlowId?: string;
   }
   interface Session {
     user: {
@@ -18,6 +19,7 @@ declare module "next-auth" {
       image?: string | null;
       role?: string;
       status?: string;
+      orderFlowId?: string;
     };
   }
 }
@@ -26,11 +28,13 @@ interface CustomJWT {
   adminId?: string;
   role?: string;
   status?: string;
+  orderFlowId?: string;
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   // PrismaAdapter REMOVED - not compatible with custom Admin model + JWT sessions
   session: { strategy: "jwt" },
+  trustHost: true,
   pages: {
     signIn: "/login",
   },
@@ -68,6 +72,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           image: admin.image,
           role: admin.role,
           status: admin.status,
+          orderFlowId: admin.orderFlowId ?? undefined,
         };
       },
     }),
@@ -100,6 +105,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         });
       } else {
         // Create new Google-only account (PENDING by default per schema)
+        // Allow sign-in, middleware will redirect to /request-sent
         await prisma.admin.create({
           data: {
             email: parsed.data.email,
@@ -107,10 +113,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             name: parsed.data.name,
             image: parsed.data.picture,
             role: "ADMIN",
+            status: "PENDING",
           },
         });
-        // New Google accounts are PENDING - block sign-in until approved
-        return false;
       }
 
       return true;
@@ -123,6 +128,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         customToken.adminId = user.id;
         customToken.role = user.role;
         customToken.status = user.status;
+        customToken.orderFlowId = user.orderFlowId;
       }
 
       if (account?.provider === "google" && profile?.email) {
@@ -133,6 +139,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           customToken.adminId = admin.id;
           customToken.role = admin.role;
           customToken.status = admin.status;
+          customToken.orderFlowId = admin.orderFlowId ?? undefined;
         }
       }
 
@@ -145,8 +152,18 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         session.user.id = customToken.adminId as string;
         session.user.role = customToken.role as string;
         session.user.status = customToken.status as string;
+        session.user.orderFlowId = customToken.orderFlowId;
       }
       return session;
+    },
+
+    async redirect({ url, baseUrl }) {
+      // Allow relative URLs
+      if (url.startsWith("/")) return `${baseUrl}${url}`;
+      // Allow URLs on the same origin
+      if (new URL(url).origin === baseUrl) return url;
+      // Default to dashboard
+      return `${baseUrl}/dashboard`;
     },
   },
 });

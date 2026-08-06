@@ -35,10 +35,28 @@ export const requestAdminAccessSchema = z
     email: z.string().email("Enter a valid email address"),
     password: passwordRules,
     confirmPassword: z.string(),
+    // New fields for multi-tenancy
+    mode: z.enum(["create", "join"]),
+    orderFlowName: z.string().optional(), // Required when mode === "join"
+    newOrderFlowName: z.string().optional(), // Required when mode === "create"
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "Passwords do not match",
     path: ["confirmPassword"],
+  })
+  .refine((data) => {
+    if (data.mode === "join") return !!data.orderFlowName?.trim();
+    return true;
+  }, {
+    message: "Order Flow name is required",
+    path: ["orderFlowName"],
+  })
+  .refine((data) => {
+    if (data.mode === "create") return !!data.newOrderFlowName?.trim();
+    return true;
+  }, {
+    message: "OrderFlow name is required",
+    path: ["newOrderFlowName"],
   });
 
 export type RequestAdminAccessInput = z.infer<typeof requestAdminAccessSchema>;
