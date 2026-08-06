@@ -7,15 +7,19 @@ interface TopbarProps {
   adminName: string;
   adminImage: string | null;
   onMenuClick: () => void;
+  adminRole?: string;
+  adminStatus?: string;
 }
 
-export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
+export function Topbar({ adminName, adminImage, onMenuClick, adminRole, adminStatus }: TopbarProps) {
   const initials = adminName
     .split(" ")
     .map((part) => part[0])
     .slice(0, 2)
     .join("")
     .toUpperCase();
+
+  const isSuperAdmin = adminRole === "SUPER_ADMIN" && adminStatus === "ACTIVE";
 
   return (
     <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-4 py-3 lg:px-6">
@@ -56,6 +60,11 @@ export function Topbar({ adminName, adminImage, onMenuClick }: TopbarProps) {
           <span className="hidden text-sm font-medium text-slate-700 sm:inline">
             {adminName}
           </span>
+          {isSuperAdmin && (
+            <span className="inline-flex items-center rounded-full bg-purple-100 px-2 py-0.5 text-xs font-semibold text-purple-700">
+              Super
+            </span>
+          )}
         </div>
       </div>
     </header>

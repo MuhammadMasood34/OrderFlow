@@ -8,6 +8,7 @@ import { googleProfileSchema, signInSchema } from "@/lib/validations/admin";
 declare module "next-auth" {
   interface User {
     role?: string;
+    status?: string;
   }
   interface Session {
     user: {
@@ -16,6 +17,7 @@ declare module "next-auth" {
       email?: string | null;
       image?: string | null;
       role?: string;
+      status?: string;
     };
   }
 }
@@ -23,6 +25,7 @@ declare module "next-auth" {
 interface CustomJWT {
   adminId?: string;
   role?: string;
+  status?: string;
 }
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
@@ -48,6 +51,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
 
         if (!admin || !admin.passwordHash) return null;
 
+        if (admin.status !== "ACTIVE") {
+          return null;
+        }
+
         const isValid = await bcrypt.compare(
           parsed.data.password,
           admin.passwordHash,
@@ -60,6 +67,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           name: admin.name,
           image: admin.image,
           role: admin.role,
+          status: admin.status,
         };
       },
     }),
@@ -77,6 +85,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       });
 
       if (existingAdmin) {
+        // Block if account is not ACTIVE
+        if (existingAdmin.status !== "ACTIVE") {
+          return false;
+        }
         // Link Google to existing account (credentials or Google)
         await prisma.admin.update({
           where: { email: parsed.data.email },
@@ -87,7 +99,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           },
         });
       } else {
-        // Create new Google-only account
+        // Create new Google-only account (PENDING by default per schema)
         await prisma.admin.create({
           data: {
             email: parsed.data.email,
@@ -97,6 +109,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
             role: "ADMIN",
           },
         });
+        // New Google accounts are PENDING - block sign-in until approved
+        return false;
       }
 
       return true;
@@ -108,6 +122,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (user && account?.provider === "credentials") {
         customToken.adminId = user.id;
         customToken.role = user.role;
+        customToken.status = user.status;
       }
 
       if (account?.provider === "google" && profile?.email) {
@@ -117,6 +132,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (admin) {
           customToken.adminId = admin.id;
           customToken.role = admin.role;
+          customToken.status = admin.status;
         }
       }
 
@@ -128,6 +144,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const customToken = token as CustomJWT;
         session.user.id = customToken.adminId as string;
         session.user.role = customToken.role as string;
+        session.user.status = customToken.status as string;
       }
       return session;
     },

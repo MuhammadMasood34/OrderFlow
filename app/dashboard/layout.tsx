@@ -11,7 +11,12 @@ export default async function DashboardLayout({
   if (!admin) redirect("/login");
 
   return (
-    <DashboardShell adminName={admin.name} adminImage={admin.image}>
+    <DashboardShell
+      adminName={admin.name}
+      adminImage={admin.image ?? null}
+      adminRole={admin.role}
+      adminStatus={admin.status}
+    >
       {children}
     </DashboardShell>
   );

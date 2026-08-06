@@ -8,12 +8,16 @@ import { Topbar } from "./Topbar";
 interface DashboardShellProps {
   adminName: string;
   adminImage: string | null;
+  adminRole: string;
+  adminStatus: string;
   children: React.ReactNode;
 }
 
 export function DashboardShell({
   adminName,
   adminImage,
+  adminRole,
+  adminStatus,
   children,
 }: DashboardShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -22,7 +26,7 @@ export function DashboardShell({
     <div className="flex min-h-screen bg-slate-50">
       {/* Desktop sidebar */}
       <div className="hidden lg:block">
-        <Sidebar />
+        <Sidebar adminRole={adminRole} adminStatus={adminStatus} />
       </div>
 
       {/* Mobile sidebar — slide-in drawer */}
@@ -33,7 +37,7 @@ export function DashboardShell({
             onClick={() => setMobileNavOpen(false)}
           />
           <div className="relative flex h-full w-64">
-            <Sidebar />
+            <Sidebar adminRole={adminRole} adminStatus={adminStatus} />
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
@@ -50,6 +54,8 @@ export function DashboardShell({
         <Topbar
           adminName={adminName}
           adminImage={adminImage}
+          adminRole={adminRole}
+          adminStatus={adminStatus}
           onMenuClick={() => setMobileNavOpen(true)}
         />
         <main className="flex-1 overflow-x-hidden p-4 lg:p-8">{children}</main>

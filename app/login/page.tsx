@@ -35,12 +35,12 @@ export default async function LoginPage() {
           <LoginForm />
 
           <p className="mt-6 text-center text-sm text-slate-500">
-            Don&apos;t have an account?{" "}
+            Don&apos;t have access?{" "}
             <Link
-              href="/signup"
+              href="/request-access"
               className="font-medium text-blue-600 hover:text-blue-700"
             >
-              Sign up
+              Request access
             </Link>
           </p>
         </div>

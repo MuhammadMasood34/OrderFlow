@@ -8,15 +8,16 @@ generator client {
 }
 
 model Admin {
-  id           String   @id @default(auto()) @map("_id") @db.ObjectId
-  email        String   @unique
+  id           String       @id @default(auto()) @map("_id") @db.ObjectId
+  email        String       @unique
   name         String
-  passwordHash String?                  // null for accounts created via Google that never set a password
-  googleId     String?  @unique          // null for accounts created via email/password that never linked Google
-  image        String?                   // Google profile picture URL, if signed in via Google
-  role         Role     @default(ADMIN)  // reserved for future multi-role support
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  passwordHash String?                       // null for accounts created via Google that never set a password
+  googleId     String?                        // null for accounts created via email/password that never linked Google
+  image        String?                       // Google profile picture URL, if signed in via Google
+  role         Role          @default(ADMIN)
+  status       AdminStatus   @default(PENDING)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
 }
 
 type ProductImage {
@@ -57,7 +58,14 @@ model Category {
 }
 
 enum Role {
+  SUPER_ADMIN
   ADMIN
+}
+
+enum AdminStatus {
+  PENDING
+  ACTIVE
+  REJECTED
 }
 
 enum OrderStatus {
