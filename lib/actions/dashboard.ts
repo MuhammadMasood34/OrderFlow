@@ -1,15 +1,40 @@
 "use server"
 
 import { prisma } from "@/lib/prisma"
+import { getCurrentAdmin } from "@/lib/session"
 import { getMonthRange, percentChange, MONTH_LABELS } from "@/lib/utils/dashboard"
 
 export async function getDashboardStats() {
+  const admin = await getCurrentAdmin()
+  if (!admin || !admin.orderFlowId) {
+    return {
+      totalRevenue: 0,
+      totalRevenueChange: 0,
+      ordersCount: 0,
+      ordersCountChange: 0,
+      customers: 0,
+      customersChange: 0,
+      avgOrderValue: 0,
+      avgOrderValueChange: 0,
+    }
+  }
+
   const { start: currentStart } = getMonthRange(0)
   const { start: lastStart, end: lastEnd } = getMonthRange(1)
 
   const [currentOrders, lastOrders] = await Promise.all([
-    prisma.order.findMany({ where: { createdAt: { gte: currentStart } } }),
-    prisma.order.findMany({ where: { createdAt: { gte: lastStart, lt: lastEnd } } }),
+    prisma.order.findMany({ 
+      where: { 
+        orderFlowId: admin.orderFlowId,
+        createdAt: { gte: currentStart } 
+      } 
+    }),
+    prisma.order.findMany({ 
+      where: { 
+        orderFlowId: admin.orderFlowId,
+        createdAt: { gte: lastStart, lt: lastEnd } 
+      } 
+    }),
   ])
 
   const totalRevenue = currentOrders.reduce((sum, o) => sum + o.total, 0)
@@ -37,9 +62,15 @@ export async function getDashboardStats() {
 }
 
 export async function getRevenueOverview() {
+  const admin = await getCurrentAdmin()
+  if (!admin || !admin.orderFlowId) return []
+
   const { start } = getMonthRange(5)
   const orders = await prisma.order.findMany({
-    where: { createdAt: { gte: start } },
+    where: { 
+      orderFlowId: admin.orderFlowId,
+      createdAt: { gte: start } 
+    },
     select: { total: true, createdAt: true },
   })
 
@@ -61,9 +92,15 @@ export async function getRevenueOverview() {
 }
 
 export async function getSalesByCategory() {
+  const admin = await getCurrentAdmin()
+  if (!admin || !admin.orderFlowId) return []
+
   const { start } = getMonthRange(0)
   const orders = await prisma.order.findMany({
-    where: { createdAt: { gte: start } },
+    where: { 
+      orderFlowId: admin.orderFlowId,
+      createdAt: { gte: start } 
+    },
     select: { items: true },
   })
 
@@ -72,7 +109,7 @@ export async function getSalesByCategory() {
   ]
 
   const products = await prisma.product.findMany({
-    where: { id: { in: productIds } },
+    where: { id: { in: productIds }, orderFlowId: admin.orderFlowId },
     select: { id: true, categoryId: true },
   })
   const productToCategory = new Map(products.map((p) => [p.id, p.categoryId]))
@@ -87,7 +124,7 @@ export async function getSalesByCategory() {
   }
 
   const categories = await prisma.category.findMany({
-    where: { id: { in: [...revenueByCategory.keys()] } },
+    where: { id: { in: [...revenueByCategory.keys()] }, orderFlowId: admin.orderFlowId },
     select: { id: true, name: true },
   })
 

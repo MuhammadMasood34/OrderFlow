@@ -16,6 +16,7 @@ export default async function DashboardLayout({
       adminImage={admin.image ?? null}
       adminRole={admin.role}
       adminStatus={admin.status}
+      orderFlowName={admin.orderFlowName ?? undefined}
     >
       {children}
     </DashboardShell>

@@ -12,10 +12,14 @@ export interface OrderFilters {
 }
 
 export async function getOrders(filters: OrderFilters = {}) {
+  const admin = await getCurrentAdmin()
+  if (!admin || !admin.orderFlowId) return []
+
   const { status, q } = filters
 
   return prisma.order.findMany({
     where: {
+      orderFlowId: admin.orderFlowId,
       ...(status && status !== "all" ? { status: status.toUpperCase() as never } : {}),
       ...(q
         ? {
@@ -32,7 +36,10 @@ export async function getOrders(filters: OrderFilters = {}) {
 }
 
 export async function getOrderById(id: string) {
-  return prisma.order.findUnique({ where: { id } })
+  const admin = await getCurrentAdmin()
+  if (!admin || !admin.orderFlowId) return null
+
+  return prisma.order.findUnique({ where: { id, orderFlowId: admin.orderFlowId } })
 }
 
 export async function updateOrderStatus(
@@ -40,10 +47,16 @@ export async function updateOrderStatus(
   status: OrderStatusInput,
 ): Promise<{ error?: string }> {
   const admin = await getCurrentAdmin()
-  if (!admin) return { error: "Unauthorized" }
+  if (!admin || !admin.orderFlowId) return { error: "Unauthorized" }
 
   const parsed = orderStatusSchema.safeParse(status)
   if (!parsed.success) return { error: "Invalid status" }
+
+  // Verify order belongs to this OrderFlow
+  const order = await prisma.order.findUnique({ where: { id: orderId } })
+  if (!order || order.orderFlowId !== admin.orderFlowId) {
+    return { error: "Order not found" }
+  }
 
   await prisma.order.update({ where: { id: orderId }, data: { status: parsed.data } })
 
@@ -58,6 +71,9 @@ export async function updateOrderStatus(
  * storefront checkout has a ready-made entry point.
  */
 export async function createOrder(input: CreateOrderInput) {
+  const admin = await getCurrentAdmin()
+  if (!admin || !admin.orderFlowId) throw new Error("Unauthorized")
+
   const parsed = createOrderSchema.parse(input)
 
   const items = parsed.items.map((item) => ({
@@ -87,6 +103,7 @@ export async function createOrder(input: CreateOrderInput) {
       total,
       status: "PENDING",
       paymentStatus: "UNPAID",
+      orderFlowId: admin.orderFlowId,
     },
   })
 }

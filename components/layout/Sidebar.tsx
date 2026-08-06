@@ -9,9 +9,10 @@ import { signOutAdmin } from "@/lib/actions/auth";
 interface SidebarProps {
   adminRole?: string;
   adminStatus?: string;
+  orderFlowName?: string;
 }
 
-export function Sidebar({ adminRole, adminStatus }: SidebarProps) {
+export function Sidebar({ adminRole, adminStatus, orderFlowName }: SidebarProps) {
   const pathname = usePathname();
   const isSuperAdmin = adminRole === "SUPER_ADMIN" && adminStatus === "ACTIVE";
 
@@ -24,6 +25,11 @@ export function Sidebar({ adminRole, adminStatus }: SidebarProps) {
         <div>
           <p className="text-sm font-semibold leading-tight">OrderFlow</p>
           <p className="text-xs text-slate-400">Admin Console</p>
+          {orderFlowName && (
+            <p className="text-xs text-slate-400 truncate mt-1" title={orderFlowName}>
+              {orderFlowName}
+            </p>
+          )}
         </div>
       </div>
 

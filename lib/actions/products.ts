@@ -27,10 +27,14 @@ export interface ProductFilters {
 }
 
 export async function getProducts(filters: ProductFilters = {}) {
+  const admin = await getCurrentAdmin();
+  if (!admin || !admin.orderFlowId) return [];
+
   const { q, categoryId, status } = filters
 
   return prisma.product.findMany({
     where: {
+      orderFlowId: admin.orderFlowId,
       ...(q ? { name: { contains: q, mode: "insensitive" } } : {}),
       ...(categoryId && categoryId !== "all" ? { categoryId } : {}),
       ...(status && status !== "all" ? { status: status.toUpperCase() as never } : {}),
@@ -41,8 +45,11 @@ export async function getProducts(filters: ProductFilters = {}) {
 }
 
 export async function getProductById(id: string) {
+  const admin = await getCurrentAdmin();
+  if (!admin || !admin.orderFlowId) return null;
+
   return prisma.product.findUnique({
-    where: { id },
+    where: { id, orderFlowId: admin.orderFlowId },
     include: { category: true },
   });
 }
@@ -52,7 +59,7 @@ export async function createProduct(
   input: ProductInput,
 ): Promise<ProductActionState> {
   const admin = await getCurrentAdmin();
-  if (!admin) return { error: "Unauthorized" };
+  if (!admin || !admin.orderFlowId) return { error: "Unauthorized" };
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) {
@@ -64,12 +71,12 @@ export async function createProduct(
 
   const baseSlug = slugify(parsed.data.name);
   const existing = await prisma.product.findFirst({
-    where: { slug: baseSlug },
+    where: { slug: baseSlug, orderFlowId: admin.orderFlowId },
   });
   const slug = existing ? `${baseSlug}-${Date.now()}` : baseSlug;
 
   await prisma.product.create({
-    data: { ...parsed.data, slug },
+    data: { ...parsed.data, slug, orderFlowId: admin.orderFlowId },
   });
 
   revalidatePath("/dashboard/products");
@@ -82,7 +89,7 @@ export async function updateProduct(
   input: ProductInput,
 ): Promise<ProductActionState> {
   const admin = await getCurrentAdmin();
-  if (!admin) return { error: "Unauthorized" };
+  if (!admin || !admin.orderFlowId) return { error: "Unauthorized" };
 
   const parsed = productSchema.safeParse(input);
   if (!parsed.success) {
@@ -90,6 +97,12 @@ export async function updateProduct(
     for (const issue of parsed.error.issues)
       fieldErrors[issue.path[0] as string] = issue.message;
     return { fieldErrors };
+  }
+
+  // Verify product belongs to this OrderFlow
+  const product = await prisma.product.findUnique({ where: { id: productId } });
+  if (!product || product.orderFlowId !== admin.orderFlowId) {
+    return { error: "Product not found" };
   }
 
   await prisma.product.update({
@@ -105,10 +118,10 @@ export async function deleteProduct(
   productId: string,
 ): Promise<{ error?: string }> {
   const admin = await getCurrentAdmin();
-  if (!admin) return { error: "Unauthorized" };
+  if (!admin || !admin.orderFlowId) return { error: "Unauthorized" };
 
   const product = await prisma.product.findUnique({ where: { id: productId } });
-  if (!product) return { error: "Product not found" };
+  if (!product || product.orderFlowId !== admin.orderFlowId) return { error: "Product not found" };
 
   await Promise.allSettled(
     product.images.map((image) => imagekit.deleteFile(image.fileId)),

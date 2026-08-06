@@ -7,6 +7,20 @@ generator client {
   provider = "prisma-client-js"
 }
 
+model OrderFlow {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  name        String   @unique
+  slug        String   @unique
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  admins      Admin[]
+  products    Product[]
+  categories  Category[]
+  orders      Order[]
+}
+
 model Admin {
   id           String       @id @default(auto()) @map("_id") @db.ObjectId
   email        String       @unique
@@ -16,6 +30,8 @@ model Admin {
   image        String?                       // Google profile picture URL, if signed in via Google
   role         Role          @default(ADMIN)
   status       AdminStatus   @default(PENDING)
+  orderFlowId  String?       @db.ObjectId
+  orderFlow    OrderFlow?    @relation(fields: [orderFlowId], references: [id])
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 }
@@ -35,26 +51,34 @@ enum ProductStatus {
 model Product {
   id          String        @id @default(auto()) @map("_id") @db.ObjectId
   name        String
-  slug        String        @unique
+  slug        String
   description String
   price       Float
   stock       Int
   images      ProductImage[]
   categoryId  String?       @db.ObjectId
   category    Category?     @relation(fields: [categoryId], references: [id])
+  orderFlowId String        @db.ObjectId
+  orderFlow   OrderFlow     @relation(fields: [orderFlowId], references: [id])
   status      ProductStatus @default(ACTIVE)
   createdAt   DateTime      @default(now())
   updatedAt   DateTime      @updatedAt
+
+  @@unique([slug, orderFlowId])
 }
 
 model Category {
   id          String    @id @default(auto()) @map("_id") @db.ObjectId
-  name        String    @unique
-  slug        String    @unique
+  name        String
+  slug        String
   description String?
+  orderFlowId String    @db.ObjectId
+  orderFlow   OrderFlow @relation(fields: [orderFlowId], references: [id])
   products    Product[]
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
+
+  @@unique([slug, orderFlowId])
 }
 
 enum Role {
@@ -101,7 +125,7 @@ type ShippingAddress {
 
 model Order {
   id              String        @id @default(auto()) @map("_id") @db.ObjectId
-  orderNumber     String        @unique
+  orderNumber     String
   customerName    String
   customerEmail   String
   shippingAddress ShippingAddress
@@ -113,6 +137,10 @@ model Order {
   total           Float
   status          OrderStatus   @default(PENDING)
   paymentStatus   PaymentStatus @default(UNPAID)
+  orderFlowId     String        @db.ObjectId
+  orderFlow       OrderFlow     @relation(fields: [orderFlowId], references: [id])
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
+
+  @@unique([orderNumber, orderFlowId])
 }

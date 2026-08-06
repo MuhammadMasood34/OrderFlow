@@ -10,6 +10,7 @@ interface DashboardShellProps {
   adminImage: string | null;
   adminRole: string;
   adminStatus: string;
+  orderFlowName?: string;
   children: React.ReactNode;
 }
 
@@ -18,6 +19,7 @@ export function DashboardShell({
   adminImage,
   adminRole,
   adminStatus,
+  orderFlowName,
   children,
 }: DashboardShellProps) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
@@ -26,7 +28,7 @@ export function DashboardShell({
     <div className="flex min-h-screen bg-slate-50">
       {/* Desktop sidebar */}
       <div className="hidden lg:block">
-        <Sidebar adminRole={adminRole} adminStatus={adminStatus} />
+        <Sidebar adminRole={adminRole} adminStatus={adminStatus} orderFlowName={orderFlowName} />
       </div>
 
       {/* Mobile sidebar — slide-in drawer */}
@@ -37,7 +39,7 @@ export function DashboardShell({
             onClick={() => setMobileNavOpen(false)}
           />
           <div className="relative flex h-full w-64">
-            <Sidebar adminRole={adminRole} adminStatus={adminStatus} />
+            <Sidebar adminRole={adminRole} adminStatus={adminStatus} orderFlowName={orderFlowName} />
             <button
               type="button"
               onClick={() => setMobileNavOpen(false)}
