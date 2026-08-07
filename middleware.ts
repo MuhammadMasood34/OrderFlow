@@ -5,18 +5,13 @@ export async function middleware(req: Request) {
   const url = new URL(req.url);
   const path = url.pathname;
 
-  // Allow login and request-access pages without auth
-  if (path === "/login" || path === "/request-access") {
-    return NextResponse.next();
-  }
-
   // Get token from JWT cookie (works in Edge runtime without Prisma)
   const token = await getToken({
     req,
     secret: process.env.AUTH_SECRET,
   });
 
-  // No session → redirect to login (except for paths already allowed above)
+  // No session → redirect to login
   if (!token) {
     const redirectUrl = new URL("/login", req.url);
     redirectUrl.searchParams.set("callbackUrl", path);
@@ -57,7 +52,5 @@ export const config = {
   matcher: [
     "/dashboard/:path*",
     "/request-sent",
-    "/request-access",
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$).*)",
   ],
 };
