@@ -1,9 +1,8 @@
 import NextAuth from "next-auth";
-import Google from "next-auth/providers/google";
 import Credentials from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/prisma";
-import { googleProfileSchema, signInSchema } from "@/lib/validations/admin";
+import { signInSchema } from "@/lib/validations/admin";
 
 declare module "next-auth" {
   interface User {
@@ -39,7 +38,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     signIn: "/login",
   },
   providers: [
-    Google,
     Credentials({
       credentials: {
         email: { label: "Email", type: "email" },
@@ -78,50 +76,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   callbacks: {
-    async signIn({ account, profile }) {
-      if (account?.provider !== "google") return true;
-
-      const parsed = googleProfileSchema.safeParse(profile);
-      if (!parsed.success) return false;
-
-      // Manual account linking - find or create Admin by email
-      const existingAdmin = await prisma.admin.findUnique({
-        where: { email: parsed.data.email },
-      });
-
-      if (existingAdmin) {
-        // Block if account is not ACTIVE
-        if (existingAdmin.status !== "ACTIVE") {
-          return false;
-        }
-        // Link Google to existing account (credentials or Google)
-        await prisma.admin.update({
-          where: { email: parsed.data.email },
-          data: {
-            googleId: parsed.data.sub,
-            name: parsed.data.name,
-            image: parsed.data.picture,
-          },
-        });
-      } else {
-        // Create new Google-only account (PENDING by default per schema)
-        // Allow sign-in, middleware will redirect to /request-sent
-        await prisma.admin.create({
-          data: {
-            email: parsed.data.email,
-            googleId: parsed.data.sub,
-            name: parsed.data.name,
-            image: parsed.data.picture,
-            role: "ADMIN",
-            status: "PENDING",
-          },
-        });
-      }
-
-      return true;
-    },
-
-    async jwt({ token, user, account, profile }) {
+    async jwt({ token, user, account }) {
       const customToken = token as CustomJWT;
 
       if (user && account?.provider === "credentials") {
@@ -129,18 +84,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         customToken.role = user.role;
         customToken.status = user.status;
         customToken.orderFlowId = user.orderFlowId;
-      }
-
-      if (account?.provider === "google" && profile?.email) {
-        const admin = await prisma.admin.findUnique({
-          where: { email: profile.email as string },
-        });
-        if (admin) {
-          customToken.adminId = admin.id;
-          customToken.role = admin.role;
-          customToken.status = admin.status;
-          customToken.orderFlowId = admin.orderFlowId ?? undefined;
-        }
       }
 
       return token;

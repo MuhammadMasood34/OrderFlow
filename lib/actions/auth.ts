@@ -41,10 +41,6 @@ export async function signInWithCredentialsAction(
   return {};
 }
 
-export async function signInWithGoogle() {
-  await signIn("google", { redirectTo: "/dashboard" });
-}
-
 export async function signOutAdmin() {
   await signOut({ redirectTo: "/login" });
 }
@@ -112,10 +108,22 @@ export async function requestAdminAccess(
     });
 
     // Create dummy data for the new OrderFlow
-    await createDummyData(orderFlow.id);
+    try {
+      await createDummyData(orderFlow.id);
+    } catch (dummyError) {
+      console.error("Failed to create dummy data:", dummyError);
+      // Don't fail registration if dummy data creation fails
+    }
 
     // Sign in the new Super Admin automatically
-    await signIn("credentials", { email, password, redirectTo: "/dashboard" });
+    try {
+      await signIn("credentials", { email, password, redirectTo: "/dashboard" });
+    } catch (error) {
+      if (error instanceof AuthError) {
+        return { error: "Account created but sign-in failed. Please sign in manually." };
+      }
+      throw error;
+    }
 
     // This won't be reached due to redirect, but TypeScript needs a return
     return { error: "OrderFlow created! Redirecting..." };

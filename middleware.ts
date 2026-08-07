@@ -5,11 +5,6 @@ export async function middleware(req: Request) {
   const url = new URL(req.url);
   const path = url.pathname;
 
-  // Allow auth callback routes to pass through (critical for OAuth flow)
-  if (path.startsWith("/api/auth")) {
-    return NextResponse.next();
-  }
-
   // Allow login and request-access pages without auth
   if (path === "/login" || path === "/request-access") {
     return NextResponse.next();

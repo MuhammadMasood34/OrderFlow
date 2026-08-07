@@ -60,12 +60,3 @@ export const requestAdminAccessSchema = z
   });
 
 export type RequestAdminAccessInput = z.infer<typeof requestAdminAccessSchema>;
-
-export const googleProfileSchema = z.object({
-  sub: z.string().min(1),
-  email: z.string().email(),
-  name: z.string().min(1),
-  picture: z.string().url().optional(),
-});
-
-export type GoogleProfile = z.infer<typeof googleProfileSchema>;
