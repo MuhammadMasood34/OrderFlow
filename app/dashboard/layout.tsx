@@ -14,7 +14,7 @@ export default async function DashboardLayout({
   // A plain redirect("/login") would loop because /login sees the
   // valid JWT and redirects right back to /dashboard.
   if (!admin) {
-    await signOut({ redirectTo: "/login" });
+    await signOut({ redirectTo: "/login?clear=1" });
     return null; // signOut() throws a redirect — unreachable, but satisfies TypeScript
   }
 

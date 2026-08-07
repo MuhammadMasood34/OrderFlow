@@ -31,11 +31,15 @@ export async function signInWithCredentialsAction(
 
   try {
     await signIn("credentials", { ...parsed.data, redirectTo: "/dashboard" });
-  } catch (error) {
+  } catch (error: any) {
+    if (error?.message === "NEXT_REDIRECT") {
+      throw error;
+    }
     if (error instanceof AuthError) {
       return { error: "Invalid email or password." };
     }
-    throw error;
+    console.error("Login error:", error);
+    return { error: "An unexpected error occurred during sign in. Please try again." };
   }
 
   return {};
@@ -118,11 +122,18 @@ export async function requestAdminAccess(
     // Sign in the new Super Admin automatically
     try {
       await signIn("credentials", { email, password, redirectTo: "/dashboard" });
-    } catch (error) {
+    } catch (error: any) {
+      // If it's a Next.js redirect error (which signIn uses), allow it to propagate
+      if (error?.message === "NEXT_REDIRECT") {
+        throw error;
+      }
+      
+      console.error("Sign-in after registration error:", error);
+      
       if (error instanceof AuthError) {
         return { error: "Account created but sign-in failed. Please sign in manually." };
       }
-      throw error;
+      return { error: "Account created successfully, but automatic sign-in failed. Please click 'Sign in' to log in manually." };
     }
 
     // This won't be reached due to redirect, but TypeScript needs a return

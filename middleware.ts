@@ -1,25 +1,21 @@
-import { getToken } from "next-auth/jwt";
+import { auth } from "@/lib/auth";
 import { NextResponse } from "next/server";
 
-export async function middleware(req: Request) {
+export default auth((req) => {
   const url = new URL(req.url);
   const path = url.pathname;
 
-  // Get token from JWT cookie (works in Edge runtime without Prisma)
-  const token = await getToken({
-    req,
-    secret: process.env.AUTH_SECRET,
-  });
+  const session = req.auth;
 
   // No session → redirect to login
-  if (!token) {
+  if (!session || !session.user) {
     const redirectUrl = new URL("/login", req.url);
     redirectUrl.searchParams.set("callbackUrl", path);
     return NextResponse.redirect(redirectUrl);
   }
 
-  const role = token.role as string | undefined;
-  const status = token.status as string | undefined;
+  const role = session.user.role as string | undefined;
+  const status = session.user.status as string | undefined;
 
   // Super Admin bypasses all
   if (role === "SUPER_ADMIN" && status === "ACTIVE") return NextResponse.next();
@@ -46,7 +42,7 @@ export async function middleware(req: Request) {
   }
 
   return NextResponse.next();
-}
+});
 
 export const config = {
   matcher: [

@@ -1,12 +1,15 @@
-import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { BrandPanel } from "@/components/auth/BrandPanel";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { getCurrentAdmin } from "@/lib/session";
 
 export default async function LoginPage() {
-  const session = await auth();
-  if (session) redirect("/dashboard");
+  // Use getCurrentAdmin() instead of auth() to verify the admin
+  // actually exists in the DB. A stale JWT (deleted admin) won't
+  // trigger a redirect to /dashboard, breaking the redirect loop.
+  const admin = await getCurrentAdmin();
+  if (admin) redirect("/dashboard");
 
   return (
     <div className="flex min-h-screen w-full flex-col lg:flex-row">
