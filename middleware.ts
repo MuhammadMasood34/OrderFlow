@@ -58,6 +58,6 @@ export const config = {
     "/dashboard/:path*",
     "/request-sent",
     "/request-access",
-    "/((?!api/auth|_next/static|_next/image|favicon.ico|.*\\.png$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|.*\\.png$).*)",
   ],
 };

@@ -31,7 +31,7 @@ export function RequestAccessForm() {
               onChange={() => setMode("create")}
               className="h-4 w-4 text-blue-600 border-slate-300 focus:ring-blue-500"
             />
-            <span className="text-sm text-slate-700">Create a new OrderFlow (I&apos;ll be Super Admin)</span>
+            <span className="text-sm text-slate-700">Create a new OrderFlow (As a Super Admin)</span>
           </label>
           <label className="flex items-center gap-2 cursor-pointer">
             <input
