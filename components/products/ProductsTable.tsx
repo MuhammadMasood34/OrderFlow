@@ -8,7 +8,7 @@ interface ProductRow {
   id: string;
   name: string;
   images: { url: string; isPrimary?: boolean }[];
-  category: { name: string } | null;
+  category: { name: string; id: string; slug: string; description: string | null; orderFlowId: string; createdAt: Date; updatedAt: Date } | null;
   price: number;
   stock: number;
   status: string;
