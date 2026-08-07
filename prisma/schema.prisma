@@ -25,9 +25,8 @@ model Admin {
   id           String       @id @default(auto()) @map("_id") @db.ObjectId
   email        String       @unique
   name         String
-  passwordHash String?                       // null for accounts created via Google that never set a password
-  googleId     String?                        // null for accounts created via email/password that never linked Google
-  image        String?                       // Google profile picture URL, if signed in via Google
+  passwordHash String?
+  image        String?
   role         Role          @default(ADMIN)
   status       AdminStatus   @default(PENDING)
   orderFlowId  String?       @db.ObjectId

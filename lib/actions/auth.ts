@@ -41,10 +41,6 @@ export async function signInWithCredentialsAction(
   return {};
 }
 
-export async function signInWithGoogle() {
-  await signIn("google", { redirectTo: "/dashboard" });
-}
-
 export async function signOutAdmin() {
   await signOut({ redirectTo: "/login" });
 }

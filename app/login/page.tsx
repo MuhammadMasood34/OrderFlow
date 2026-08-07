@@ -2,7 +2,6 @@ import { auth } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { BrandPanel } from "@/components/auth/BrandPanel";
-import { GoogleButton } from "@/components/auth/GoogleButton";
 import { LoginForm } from "@/components/auth/LoginForm";
 
 export default async function LoginPage() {
@@ -19,18 +18,6 @@ export default async function LoginPage() {
           <p className="mt-1 text-sm text-slate-500">
             Sign in to your admin account to continue.
           </p>
-
-          <div className="mt-8">
-            <GoogleButton />
-          </div>
-
-          <div className="my-6 flex items-center gap-3">
-            <span className="h-px flex-1 bg-slate-200" />
-            <span className="text-xs text-slate-400">
-              or continue with email
-            </span>
-            <span className="h-px flex-1 bg-slate-200" />
-          </div>
 
           <LoginForm />
 
