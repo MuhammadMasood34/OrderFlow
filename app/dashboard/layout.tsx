@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
 import { getCurrentAdmin } from "@/lib/session";
+import { signOut } from "@/lib/auth";
 import { DashboardShell } from "@/components/layout/DashboardShell";
 
 export default async function DashboardLayout({
@@ -8,7 +8,15 @@ export default async function DashboardLayout({
   children: React.ReactNode;
 }) {
   const admin = await getCurrentAdmin();
-  if (!admin) redirect("/login");
+
+  // If no admin record found in DB (stale JWT / deleted admin),
+  // sign out to destroy the invalid cookie, then redirect to login.
+  // A plain redirect("/login") would loop because /login sees the
+  // valid JWT and redirects right back to /dashboard.
+  if (!admin) {
+    await signOut({ redirectTo: "/login" });
+    return null; // signOut() throws a redirect — unreachable, but satisfies TypeScript
+  }
 
   return (
     <DashboardShell
