@@ -11,7 +11,7 @@ export const productSchema = z.object({
   description: z.string().min(10, "Description must be at least 10 characters"),
   price: z.coerce.number().positive("Price must be greater than 0"),
   stock: z.coerce.number().int().min(0, "Stock can't be negative"),
-  categoryId: z.string().min(1, "Select a category"),
+  categoryId: z.string().transform((val) => val || undefined).optional(),
   images: z
     .array(productImageSchema)
     .min(1, "Add at least one product image")

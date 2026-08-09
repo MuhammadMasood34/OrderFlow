@@ -74,6 +74,12 @@ export async function updateCategory(
     return { fieldErrors };
   }
 
+  // Verify category exists and belongs to this OrderFlow
+  const existing = await prisma.category.findUnique({ where: { id: categoryId } });
+  if (!existing || existing.orderFlowId !== admin.orderFlowId) {
+    return { error: "Category not found." };
+  }
+
   const conflict = await prisma.category.findFirst({
     where: {
       id: { not: categoryId },
@@ -84,10 +90,15 @@ export async function updateCategory(
   if (conflict)
     return { error: "A category with this name or slug already exists." };
 
-  await prisma.category.update({
-    where: { id: categoryId },
-    data: parsed.data,
-  });
+  try {
+    await prisma.category.update({
+      where: { id: categoryId },
+      data: parsed.data,
+    });
+  } catch (error) {
+    console.error("Failed to update category:", error);
+    return { error: "Failed to update category. Please try again." };
+  }
   revalidatePath("/dashboard/categories");
   revalidatePath("/dashboard/products");
   return {};
@@ -105,12 +116,17 @@ export async function deleteCategory(
     return { error: "Category not found" };
   }
 
-  await prisma.product.updateMany({
-    where: { categoryId },
-    data: { categoryId: null },
-  });
+  try {
+    await prisma.product.updateMany({
+      where: { categoryId },
+      data: { categoryId: null },
+    });
 
-  await prisma.category.delete({ where: { id: categoryId } });
+    await prisma.category.delete({ where: { id: categoryId } });
+  } catch (error) {
+    console.error("Failed to delete category:", error);
+    return { error: "Failed to delete category. Please try again." };
+  }
 
   revalidatePath("/dashboard/categories");
   revalidatePath("/dashboard/products");

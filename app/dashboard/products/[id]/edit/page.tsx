@@ -31,7 +31,7 @@ export default async function EditProductPage({
             description: product.description,
             price: product.price,
             stock: product.stock,
-            categoryId: product.categoryId ?? "",
+            categoryId: product.categoryId,
             images: product.images,
             status: product.status,
           }}

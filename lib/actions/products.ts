@@ -76,7 +76,12 @@ export async function createProduct(
   const slug = existing ? `${baseSlug}-${Date.now()}` : baseSlug;
 
   await prisma.product.create({
-    data: { ...parsed.data, slug, orderFlowId: admin.orderFlowId },
+    data: {
+      ...parsed.data,
+      categoryId: parsed.data.categoryId ?? null,
+      slug,
+      orderFlowId: admin.orderFlowId,
+    },
   });
 
   revalidatePath("/dashboard/products");
@@ -107,7 +112,10 @@ export async function updateProduct(
 
   await prisma.product.update({
     where: { id: productId },
-    data: parsed.data,
+    data: {
+      ...parsed.data,
+      categoryId: parsed.data.categoryId ?? null,
+    },
   });
 
   revalidatePath("/dashboard/products");

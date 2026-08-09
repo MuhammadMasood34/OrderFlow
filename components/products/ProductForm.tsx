@@ -21,7 +21,7 @@ interface ProductFormProps {
     description: string;
     price: number;
     stock: number;
-    categoryId: string;
+    categoryId: string | null;
     images: UploadedImage[];
     status: "ACTIVE" | "DRAFT" | "ARCHIVED";
   };
@@ -167,11 +167,10 @@ export function ProductForm({
           <select
             id="categoryId"
             name="categoryId"
-            defaultValue={initialValues?.categoryId}
-            required
+            defaultValue={initialValues?.categoryId ?? ""}
             className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
           >
-            <option value="">Select a category</option>
+            <option value="">Unassigned</option>
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
                 {category.name}

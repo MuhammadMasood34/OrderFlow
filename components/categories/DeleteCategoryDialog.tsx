@@ -8,20 +8,25 @@ interface DeleteCategoryDialogProps {
   categoryId: string;
   categoryName: string;
   productCount: number;
+  onDeleted?: () => void;
 }
 
 export function DeleteCategoryDialog({
   categoryId,
   categoryName,
   productCount,
+  onDeleted,
 }: DeleteCategoryDialogProps) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function handleConfirm() {
     startTransition(async () => {
-      await deleteCategory(categoryId);
+      const result = await deleteCategory(categoryId);
       setOpen(false);
+      if (!result.error) {
+        onDeleted?.();
+      }
     });
   }
 

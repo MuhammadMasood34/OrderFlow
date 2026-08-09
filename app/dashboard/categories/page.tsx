@@ -57,7 +57,7 @@ export default function CategoriesPage() {
 
       <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {categories.map((category) => (
-          <CategoryCard key={category.id} {...category} />
+          <CategoryCard key={category.id} {...category} onMutate={refresh} />
         ))}
       </div>
 

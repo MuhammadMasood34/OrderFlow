@@ -11,6 +11,7 @@ interface CategoryCardProps {
   slug: string;
   description: string | null;
   productCount: number;
+  onMutate?: () => void;
 }
 
 export function CategoryCard({
@@ -19,6 +20,7 @@ export function CategoryCard({
   slug,
   description,
   productCount,
+  onMutate,
 }: CategoryCardProps) {
   const [editing, setEditing] = useState(false);
 
@@ -37,6 +39,7 @@ export function CategoryCard({
           categoryId={id}
           categoryName={name}
           productCount={productCount}
+          onDeleted={onMutate}
         />
       </div>
 
@@ -63,9 +66,13 @@ export function CategoryCard({
           mode="edit"
           categoryId={id}
           initialValues={{ name, slug, description: description ?? "" }}
-          onClose={() => setEditing(false)}
+          onClose={() => {
+            setEditing(false);
+            onMutate?.();
+          }}
         />
       )}
     </div>
   );
 }
+
