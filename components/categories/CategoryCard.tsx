@@ -24,7 +24,7 @@ export function CategoryCard({
 
   return (
     <div className="group relative rounded-2xl border border-slate-200 bg-white p-5">
-      <div className="absolute right-4 top-4 hidden gap-1 group-hover:flex">
+      <div className="absolute right-4 top-4 flex gap-1 sm:hidden sm:group-hover:flex">
         <button
           type="button"
           onClick={() => setEditing(true)}

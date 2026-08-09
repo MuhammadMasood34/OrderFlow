@@ -82,6 +82,12 @@ export async function requestAdminAccess(
       return { fieldErrors: { newOrderFlowName: "OrderFlow name must contain valid characters." } };
     }
 
+    // Ensure unique name
+    const existingByName = await prisma.orderFlow.findUnique({ where: { name: newOrderFlowName! } });
+    if (existingByName) {
+      return { fieldErrors: { newOrderFlowName: "An OrderFlow with this name already exists. Please choose a different name." } };
+    }
+
     // Ensure unique slug
     let uniqueSlug = slug;
     let counter = 1;
